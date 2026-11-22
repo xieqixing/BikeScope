@@ -14,8 +14,6 @@
     "data:download": "node scripts/download-trips.mjs",
     "data:import": "python scripts/import_trips.py",
     "data:weather": "node scripts/fetch-weather.mjs",
-    "analyze": "node packages/analysis/src/cli.mjs",
-    "v1:test": "node src/reproduce.js test",
-    "v1:validate": "node src/reproduce.js validate"
+    "analyze": "node packages/analysis/src/cli.mjs"
   }
 }

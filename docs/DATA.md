@@ -2,7 +2,7 @@
 
 ## 1. 为什么换数据
 
-v1 使用 UCI Bike Sharing（2011—2012），年代久远且字段字典写死在代码里：`SPLITS` 硬编码 2011/2012，`weathersit`、`temp` 等列被假定一定存在。v2 保留它作为**历史对照集**，并新增 Citi Bike 官方近年份数据，同时把「年份」从代码里彻底移除。
+原 v1 使用 UCI Bike Sharing（2011—2012），年代久远且字段字典写死在代码里：`SPLITS` 硬编码 2011/2012，`weathersit`、`temp` 等列被假定一定存在。v1 工程已从工作区删除（备份在 `main: fb0429a`）；v2 把 UCI 数据转成 schema v2 后**固化为历史对照集**，新增 Citi Bike 官方近年份数据，并把「年份」从代码里彻底移除。
 
 选择 Citi Bike System Data 的 Jersey City / Hoboken 分区（`JC-YYYYMM-...`）有三点理由：
 
@@ -70,7 +70,7 @@ Data Sharing Policy 允许把数据用于任何合法目的、并可作为非商
 
 | 适配器 | 文件 | 用途 |
 |---|---|---|
-| UCI v1 → v2 | `packages/core/src/adapters.mjs::fromUciV1` | 从 v1 的 `web/dataset.js` 沙箱读入，保留官方 `day.csv` 作独立勾稽，天气列可为回顾模型使用 |
+| UCI v1 → v2 | `packages/core/src/adapters.mjs::fromUciV1` | 可从外部提供的 v1 `dataset.js` 沙箱读入，保留官方 `day.csv` 作独立勾稽；当前对照集已固化为 `data/processed/uci-2011-2012.json`，日常运行无需源文件 |
 | Citi Bike 行程 → v2 | `fromCitiBikeTrips` | Node 端可直接从行程行数组聚合（测试与二次开发用）；生产导入由 Python 脚本完成，输出同一 schema |
 | 任意 CSV 映射 | `fromMappedRows` | 传入列名映射即可接入新城市/新年代；缺列自动置 null 并推导日历字段 |
 
@@ -102,7 +102,6 @@ Data Sharing Policy 允许把数据用于任何合法目的、并可作为非商
 
 ```bash
 npm test                     # 16 项自动化测试（schema / 引擎 / 智能体）
-npm run v1:validate          # v1 归档工程的只读复验（与 v2 数据无关）
 node scripts/build-datasets.mjs
 npm run analyze
 ```

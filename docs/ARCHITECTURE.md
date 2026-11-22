@@ -16,7 +16,8 @@
 | `data/processed/` | 聚合后的统一 schema v2 JSON，可入库 | 只读产物 |
 | `v2-results/` | 新数据的审计、实验、图形与验收记录 | 只读产物 |
 | `docs/` | 架构、数据、智能体、迁移说明 | 文档 |
-| `web/`、`src/`、`results/`、`figures/`、`paper/`、`data/`（v1 部分） | **v1 冻结归档**，见 `docs/MIGRATION.md` | 不再修改 |
+| `paper/`、根目录论文文件 | 论文交付物（按用户选择保留），见 `docs/MIGRATION.md` | 只读归档 |
+| `results/` | 仅两个论文验收 JSON，v1 工程结果已删除 | 只读归档 |
 
 ## 2. 统一数据集 schema v2
 
