@@ -1,0 +1,91 @@
+{
+  "schemaVersion": "bikescope.complete-paper-validation.v1",
+  "scope": "2026-11-22 新增完整论文稿的字数、结构、转换与版式验收；不表示学生已独立完成、已导出最终提交PDF或已提交学校系统",
+  "status": "pass_for_ai_assisted_draft",
+  "sources": {
+    "markdown": "paper/stage1/complete_draft.md",
+    "html": "paper/stage2/formatted-complete.html",
+    "typeset_script": "paper/stage2/intermediate/typeset_complete.py"
+  },
+  "deliverables": {
+    "docx": "期末论文_完整稿.docx",
+    "pdf_preview": "期末论文_完整稿_预览.pdf",
+    "human_note": "完整论文_交付说明.txt"
+  },
+  "wordCount": {
+    "body_cjk_characters": 12365,
+    "body_nonwhitespace_characters": 21896,
+    "body_definition": "第二章至第六章，不含摘要、参考文献与附录",
+    "minimumRequired": 6000,
+    "abstract_nonwhitespace_characters": 461,
+    "abstract_cjk_characters": 338,
+    "abstract_required_range": [300, 500]
+  },
+  "structure": {
+    "h1_blocks": 9,
+    "h2_headings": 28,
+    "numbered_figures": 11,
+    "numbered_tables": 13,
+    "code_excerpts": 5,
+    "references": 6,
+    "chapters": ["题目与摘要", "引言与背景", "数据预处理与特征工程", "可视化设计与系统实现", "案例分析与结果讨论", "结论与展望"]
+  },
+  "htmlReview": { "passed": true, "score": 100, "dimensionsAllPassed": true, "actionable_feedback": [] },
+  "conversion": {
+    "success": true,
+    "contentFeatures": 318,
+    "missingFeatures": 0,
+    "tocField": true,
+    "headingBindings": "37/37",
+    "pageReferenceCount": 37,
+    "aigcTag": true
+  },
+  "savedDocumentRecheck": {
+    "passed": true,
+    "contentFeatures": 318,
+    "missingFeatures": 0,
+    "headingBindings": "37/37",
+    "embeddedImages": 11
+  },
+  "pagePropertiesReadThroughDocumentService": {
+    "sectionCount": 3,
+    "pageWidthPt": 595.3,
+    "pageHeightPt": 841.9,
+    "allFourMarginsPt": 70.8661417323,
+    "marginsCm": 2.5,
+    "chineseSample": { "font": "SimSun", "sizePt": 12 },
+    "latinSample": { "font": "Times New Roman", "sizePt": 12 },
+    "bodyParagraph": { "lineSpacing": 1.5, "firstLineIndentPt": 24 },
+    "latinRangesUpdated": 3634,
+    "latinQueryTerms": 373,
+    "latinUpdateBatches": 10,
+    "unmatchedTerms": 14,
+    "unmatchedExplanation": "图片源路径、代码语言标记与非正文字符串，不属于Word显示正文"
+  },
+  "pdfPreview": {
+    "method": "本地Edge由排版HTML打印，仅作预览；非正式提交版",
+    "format": "A4",
+    "pagesApprox": 30,
+    "imageObjectsApprox": 11,
+    "bytes": 2536181,
+    "limitations": ["页码由打印页脚生成，封面亦有页码", "目录页码域需以Word/WPS更新为准", "必须按真实学号_姓名_期末论文.pdf另存正式版"]
+  },
+  "hashes": {
+    "docx_sha256": "1ef662fd6ae666e1eb007b70b8b506c8e39d2f499f31845481548cb3ae72972c",
+    "pdf_preview_sha256": "61eda6af19286b5e31562ffb6382f7eb3a2f6ade2288a86618446d8e9a016c38"
+  },
+  "contentIntegrity": [
+    "主模型MAE 65.314未优于上周naive 63.940，相对改善-2.149%，仅RMSE略低",
+    "17点分层R2约-0.0155，天气编码3 WAPE约53.324%，天气编码4测试期n=0指标null",
+    "165个未记录小时槽不补零；季节与温度字典冲突只保留编码与归一化值",
+    "规则智能体为白名单统计工具，不是联网LLM；回顾性天气模型不是可部署预测",
+    "无用户研究、无显著性检验、无站点级调度、无实时数据"
+  ],
+  "remainingActions": [
+    "学生逐章核验、改写并按学校AI政策如实声明辅助方式",
+    "填写真实姓名学号院系与指导教师",
+    "Word/WPS更新目录域与页码，逐页检查图表与字体",
+    "用Word/WPS导出正式PDF并按真实学号_姓名_期末论文.pdf命名",
+    "课程截止前自行上传eLearning并保存回执"
+  ]
+}

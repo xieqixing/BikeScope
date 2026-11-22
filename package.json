@@ -1,0 +1,19 @@
+{
+  "name": "bikescope",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BikeScope 离线工程验证与只读实验复现入口",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node src/reproduce.js test",
+    "test:core": "node --test --test-reporter=tap web/core.test.js",
+    "test:analyze": "node --test --test-reporter=tap src/analyze.test.js",
+    "test:engineering": "node --test --test-reporter=tap src/reproduce.test.js",
+    "evidence": "node src/reproduce.js evidence",
+    "reproduce": "node src/reproduce.js reproduce",
+    "import:plan": "node src/reproduce.js import-plan",
+    "validate": "node src/reproduce.js validate",
+    "validate:record": "node src/reproduce.js validate --write-report"
+  }
+}

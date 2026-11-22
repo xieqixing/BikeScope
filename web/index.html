@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="BikeScope 离线自行车需求探索：可复算统计、多视图联动与规则智能分析。">
+  <title>BikeScope · 自行车需求观察台</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="dataset.js"></script>
+  <script defer src="experiment.js"></script>
+  <script defer src="core.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到分析内容</a>
+  <aside class="rail" aria-label="页面导航">
+    <a class="brand-symbol" href="#main" aria-label="BikeScope 首页">B<span>·</span></a>
+    <nav>
+      <a href="#overview" class="rail-link"><span aria-hidden="true">01</span><span>需求概览</span></a>
+      <a href="#patterns" class="rail-link"><span aria-hidden="true">02</span><span>时空节律</span></a>
+      <a href="#relations" class="rail-link"><span aria-hidden="true">03</span><span>环境关联</span></a>
+      <a href="#intelligence" class="rail-link"><span aria-hidden="true">04</span><span>规则分析</span></a>
+      <a href="#models" class="rail-link"><span aria-hidden="true">05</span><span>冻结实验</span></a>
+      <a href="#quality" class="rail-link"><span aria-hidden="true">06</span><span>质量与来源</span></a>
+    </nav>
+    <div class="rail-footer"><span class="status-dot"></span> LOCAL ONLY<br><small>无 CDN · 无联网模型</small></div>
+  </aside>
+  <main id="main">
+    <header class="topbar">
+      <div><p class="eyebrow">VISUAL ANALYTICS / 离线可视分析</p><h1>BikeScope<span>自行车需求观察台</span></h1></div>
+      <div class="topbar-meta"><span class="badge">观察性数据 · 非因果</span><span id="load-status" class="status" role="status">等待本地数据</span></div>
+    </header>
+    <section class="intro" id="overview">
+      <div><p class="eyebrow">EXPLORE THE RHYTHM</p><h2>看见需求的节律。<br><span>让每一个结论，都有分母。</span></h2><p>从小时、天气与用户构成出发，联动探索真实记录。缺失时段不补零，结论保持可解释、可复算。</p></div>
+      <div class="intro-mark" aria-hidden="true"><svg viewBox="0 0 280 120"><path d="M5 88H275M32 108V12M90 108V12M148 108V12M206 108V12M264 108V12" stroke="#263844" fill="none"/><path d="M5 82L34 75L55 84L78 55L98 65L122 23L140 49L162 35L184 71L209 15L230 43L255 31L275 50" fill="none" stroke="#6ce5c2" stroke-width="3"/><circle cx="209" cy="15" r="5" fill="#6ce5c2"/></svg><span>图形装饰，不代表实测数据</span></div>
+    </section>
+    <div id="data-notice" class="notice" role="status" hidden></div>
+    <section class="filter-panel" aria-labelledby="filter-title">
+      <div class="section-heading"><h2 id="filter-title">探索条件</h2><div class="button-group"><button id="reset" class="ghost">重置全部</button><button id="bookmark-save" class="ghost">保存书签</button><button id="json-export" class="accent">下载筛选 JSON</button></div></div>
+      <form id="filters" class="filters">
+        <label>开始日期<input id="date-start" name="start" type="date"></label>
+        <label>结束日期<input id="date-end" name="end" type="date"></label>
+        <label>日类型<select id="workingday" name="workingday"><option value="all">全部日期</option><option value="1">工作日</option><option value="0">非工作日</option></select></label>
+        <label>天气编码<select id="weather" name="weather"><option value="all">全部天气</option><option value="1">天气 1</option><option value="2">天气 2</option><option value="3">天气 3</option><option value="4">天气 4</option></select></label>
+        <label>需求口径<select id="category" name="category"><option value="cnt">全部用户</option><option value="casual">临时用户</option><option value="registered">注册用户</option></select></label>
+        <label>星期<select id="weekday" name="weekday"><option value="all">全部星期</option><option value="0">周日</option><option value="1">周一</option><option value="2">周二</option><option value="3">周三</option><option value="4">周四</option><option value="5">周五</option><option value="6">周六</option></select></label>
+        <fieldset class="hour-filter"><legend>小时区间 <output id="hour-label">00–23 时</output></legend><div><label><span>起点</span><input id="hour-start" name="hourStart" type="range" min="0" max="23" value="0"></label><label><span>终点</span><input id="hour-end" name="hourEnd" type="range" min="0" max="23" value="23"></label></div></fieldset>
+      </form>
+      <div class="filter-summary"><div id="chips" class="chips" aria-label="当前筛选条件"></div><p id="sample-count" aria-live="polite">0 条小时记录</p></div>
+      <div class="bookmark-row"><label for="bookmark-select">本地书签</label><select id="bookmark-select"><option value="">选择已保存的筛选…</option></select><button id="bookmark-delete" class="text-button">删除选中书签</button><span>仅存在此浏览器；文件模式下存储可能不可用</span></div>
+    </section>
+    <section id="kpis" class="kpi-grid" aria-label="当前筛选关键指标"></section>
+    <div id="empty-state" class="notice empty-notice" hidden><strong>没有符合条件的小时记录。</strong>请扩大筛选范围。概览型联动图仍展示各自标明的上下文，不代表当前筛选有样本。</div>
+    <section class="chart-grid" aria-label="联动可视分析">
+      <article class="card full-width" id="daily-card">
+        <div class="card-head"><div><p class="eyebrow">01 / DAILY DEMAND</p><h3>日需求走势<span class="mini-badge">日期刷选</span></h3></div><button class="export-button" data-export="daily" aria-label="导出日需求 SVG">导出 SVG</button></div>
+        <p class="chart-caption" id="daily-caption">日总量来自小时表；概览保留其他条件、忽略日期筛选。</p>
+        <div id="daily-chart" class="chart daily-chart"></div>
+        <div class="card-foot"><span>拖动选择日期；聚焦图表后 ←/→ 移动，Shift+←/→ 扩选，Enter 应用，Esc 取消。</span><output id="brush-status" aria-live="polite"></output></div>
+      </article>
+      <article class="card" id="patterns">
+        <div class="card-head"><div><p class="eyebrow">02 / HOURLY PATTERN</p><h3>24 小时需求曲线</h3></div><button class="export-button" data-export="hourly" aria-label="导出小时曲线 SVG">导出 SVG</button></div>
+        <p class="chart-caption" id="hourly-caption"></p><div class="legend"><span><i class="mint"></i>工作日</span><span><i class="violet"></i>非工作日</span><span>缺失小时断线</span></div>
+        <div id="hourly-chart" class="chart"></div>
+      </article>
+      <article class="card">
+        <div class="card-head"><div><p class="eyebrow">03 / WEEK × HOUR</p><h3>星期 × 小时热力图</h3></div><button class="export-button" data-export="heatmap" aria-label="导出热力图 SVG">导出 SVG</button></div>
+        <p class="chart-caption" id="heatmap-caption"></p><div id="heatmap-chart" class="chart"></div>
+        <div class="card-foot"><span>点击 / Enter 联动星期与小时；相同单元格再次点击取消。横杠 = 无记录。</span><span class="heat-legend">低 <i></i> 高</span></div>
+      </article>
+      <article class="card" id="relations">
+        <div class="card-head"><div><p class="eyebrow">04 / ENVIRONMENT</p><h3>环境与需求的关联</h3></div><button class="export-button" data-export="scatter" aria-label="导出散点图 SVG">导出 SVG</button></div>
+        <div class="scatter-toolbar"><label>横轴<select id="scatter-x"><option value="temp">temp · 归一化温度</option><option value="hum">hum · 归一化湿度</option></select></label><output id="scatter-correlation"></output></div>
+        <p class="chart-caption" id="scatter-caption"></p>
+        <div class="canvas-wrap"><canvas id="scatter-canvas" tabindex="0" aria-label="散点图：方向键浏览样本，Enter 点选，Escape 清除；逐点详情见下方"></canvas><div id="scatter-tooltip" class="tooltip" role="tooltip" hidden></div></div>
+        <div id="point-detail" class="point-detail" aria-live="polite">悬停查看；点击点选仅高亮该记录，不额外改变样本集合。键盘 ←/→ 浏览，Enter 点选，Esc 清除。</div>
+      </article>
+      <article class="card">
+        <div class="card-head"><div><p class="eyebrow">05 / WEATHER COMPARISON</p><h3>天气组需求比较</h3></div><button class="export-button" data-export="weather" aria-label="导出天气柱图 SVG">导出 SVG</button></div>
+        <p class="chart-caption" id="weather-caption"></p><div id="weather-chart" class="chart"></div>
+        <div class="card-foot"><span>点击柱 / Enter 联动天气。编码按数据保存，不自行解释字典。</span></div>
+      </article>
+      <article class="card full-width composition-card">
+        <div class="card-head"><div><p class="eyebrow">06 / USER COMPOSITION</p><h3>用户构成</h3></div><button class="export-button" data-export="composition" aria-label="导出用户构成 SVG">导出 SVG</button></div>
+        <div class="composition-body"><div id="composition-chart" class="chart"></div><div><p id="composition-caption" class="chart-caption"></p><p>构成始终比较同一筛选记录中的 casual 与 registered，不因需求口径隐藏另一类。点击图例切换需求口径。</p><div class="button-group"><button data-category="casual" class="ghost">临时用户</button><button data-category="registered" class="ghost">注册用户</button><button data-category="cnt" class="ghost">全部用户</button></div></div></div>
+      </article>
+    </section>
+    <section class="card intelligence" id="intelligence" aria-labelledby="intelligence-title">
+      <div class="card-head"><div><p class="eyebrow">EXPLAINABLE / OFFLINE AGENT</p><h2 id="intelligence-title">不是黑箱，而是可核验的分析流程</h2></div><span class="badge mint-badge">规则智能体 + 统计工具</span></div>
+      <p class="chart-caption">自然语言仅映射白名单主题，不是联网 LLM。所有证据来自当前筛选；模型主题读取全局冻结实验。未知、多意图和越界请求明确拒绝。</p>
+      <form id="analysis-form" class="analysis-form"><label for="analysis-query" class="sr-only">输入单一分析主题</label><input id="analysis-query" maxlength="200" placeholder="例如：分析当前高峰 / 检查数据质量" autocomplete="off"><button class="accent" type="submit">运行离线分析</button></form>
+      <div class="quick-queries" aria-label="支持的分析主题"><button data-query="分析当前高峰">高峰</button><button data-query="比较当前天气">天气</button><button data-query="检查异常">异常</button><button data-query="检查数据质量">数据质量</button><button data-query="比较模型误差">模型</button></div>
+      <ol id="agent-steps" class="agent-steps"><li><strong>Planner</strong><span>白名单意图规划</span></li><li><strong>Statistician</strong><span>调用本地统计函数</span></li><li><strong>Verifier</strong><span>分母、边界与证据核验</span></li><li><strong>Reporter</strong><span>报告事实与局限</span></li></ol>
+      <div id="analysis-output" class="analysis-output" aria-live="polite"><p class="muted">选择一个主题，查看可复算的证据。筛选变化后已运行分析会自动重新计算。</p></div>
+      <div class="card-foot"><span>统计关联 ≠ 因果 · 不预测、不联网、不执行输入指令</span><button id="report-export" class="ghost">下载分析报告 TXT</button></div>
+    </section>
+    <section class="card" id="models" aria-labelledby="model-title">
+      <div class="card-head"><div><p class="eyebrow">FROZEN / REPRODUCIBLE EXPERIMENT</p><h2 id="model-title">模型比较与误差时间图</h2></div><span class="badge">全局冻结 · 不受筛选影响</span></div>
+      <p class="chart-caption">仅读取 experiment.js 中的真实实验。没有结果就显示未就绪，不生成虚假指标，不声称做过用户实验或性能测量。</p>
+      <div id="model-content"></div>
+      <div class="section-heading"><h3>误差时间图</h3><button class="export-button" data-export="errors">导出 SVG</button></div>
+      <p id="error-caption" class="chart-caption"></p><div id="error-chart" class="chart"></div>
+      <details><summary>实验审计与原始元信息</summary><pre id="experiment-audit">实验未就绪</pre></details>
+    </section>
+    <section class="card" id="quality" aria-labelledby="quality-title">
+      <div class="card-head"><div><p class="eyebrow">PROVENANCE / DATA INTEGRITY</p><h2 id="quality-title">数据质量与来源</h2></div><span class="badge">全量审计 · 当前筛选核验</span></div>
+      <div class="quality-grid"><div><h3>全量数据审计</h3><dl id="quality-stats" class="stats-list"></dl></div><div><h3>来源与使用边界</h3><dl id="source-info" class="stats-list"></dl></div></div>
+      <p class="method-note">统计口径：一行 hour 是一条小时记录；均值 = 需求合计 / 实际记录数；日总量仅累加已筛选小时。temp、atemp、hum、windspeed 保留原始归一化值，不擅自还原摄氏度。season 只显示编码，不使用存在字典歧义的季节名称。所有图示相关关系均不构成因果结论。</p>
+      <div id="filtered-quality" class="notice"></div>
+    </section>
+    <footer class="page-footer"><span>BikeScope / 可复算的离线观察台</span><span>真实样本 · 明确分母 · 保留不确定性</span></footer>
+  </main>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <noscript><div class="notice">此离线仪表盘需要浏览器启用 JavaScript。</div></noscript>
+</body>
+</html>
