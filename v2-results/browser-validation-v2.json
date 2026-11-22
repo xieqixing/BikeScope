@@ -1,0 +1,103 @@
+{
+  "schemaVersion": "bikescope.v2-browser-validation.v1",
+  "status": "pass",
+  "startedAtUTC": "2026-11-22T10:32:32.204935+00:00",
+  "url": "http://127.0.0.1:8787/",
+  "dataPolicy": "真实 data/processed 数据集；未注入合成夹具",
+  "checks": [
+    {
+      "name": "默认加载近年份 Citi Bike 2024 数据集",
+      "actual": true,
+      "expected": true,
+      "status": "pass"
+    },
+    {
+      "name": "近年份数据集图表仍渲染",
+      "actual": true,
+      "expected": true,
+      "status": "pass"
+    },
+    {
+      "name": "无 JS 异常",
+      "actual": 0,
+      "expected": 0,
+      "status": "pass"
+    },
+    {
+      "name": "无外部网络请求",
+      "actual": 0,
+      "expected": 0,
+      "status": "pass"
+    },
+    {
+      "name": "数据集下拉包含四个年代",
+      "actual": 4,
+      "expected": 4,
+      "status": "pass"
+    },
+    {
+      "name": "可切换到 UCI 历史数据集",
+      "actual": true,
+      "expected": true,
+      "status": "pass"
+    },
+    {
+      "name": "含天气字段的数据集渲染更多图",
+      "actual": true,
+      "expected": true,
+      "status": "pass"
+    },
+    {
+      "name": "切换到 2024 真实数据并显示记录数",
+      "actual": true,
+      "expected": true,
+      "status": "pass"
+    },
+    {
+      "name": "2024 数据集标注无天气字段",
+      "actual": true,
+      "expected": true,
+      "status": "pass"
+    },
+    {
+      "name": "2024 数据集图表仍渲染",
+      "actual": true,
+      "expected": true,
+      "status": "pass"
+    },
+    {
+      "name": "2024 来源含 Data Sharing Policy",
+      "actual": true,
+      "expected": true,
+      "status": "pass"
+    },
+    {
+      "name": "DeepSeek 未配置时诚实回退",
+      "actual": true,
+      "expected": true,
+      "status": "pass"
+    },
+    {
+      "name": "回退结果仍提供可复算证据",
+      "actual": true,
+      "expected": true,
+      "status": "pass"
+    },
+    {
+      "name": "回退后无 JS 异常",
+      "actual": 0,
+      "expected": 0,
+      "status": "pass"
+    },
+    {
+      "name": "真实页面截图已生成",
+      "actual": true,
+      "expected": true,
+      "status": "pass"
+    }
+  ],
+  "pageErrors": [],
+  "externalRequests": [],
+  "screenshot": "v2-results/figures/v2-dashboard-2024.png",
+  "scope": "单机浏览器功能验收；不是用户实验或性能基准"
+}

@@ -1,19 +1,21 @@
 {
   "name": "bikescope",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "BikeScope 离线工程验证与只读实验复现入口",
+  "description": "BikeScope v2: multi-year bikeshare analytics with a React frontend, Node API and a constrained DeepSeek agent",
   "license": "UNLICENSED",
   "engines": { "node": ">=22" },
   "scripts": {
-    "test": "node src/reproduce.js test",
-    "test:core": "node --test --test-reporter=tap web/core.test.js",
-    "test:analyze": "node --test --test-reporter=tap src/analyze.test.js",
-    "test:engineering": "node --test --test-reporter=tap src/reproduce.test.js",
-    "evidence": "node src/reproduce.js evidence",
-    "reproduce": "node src/reproduce.js reproduce",
-    "import:plan": "node src/reproduce.js import-plan",
-    "validate": "node src/reproduce.js validate",
-    "validate:record": "node src/reproduce.js validate --write-report"
+    "dev": "node apps/server/src/index.mjs",
+    "dev:web": "npm --prefix apps/web run dev",
+    "build": "npm --prefix apps/web run build",
+    "start": "node apps/server/src/index.mjs",
+    "test": "node --test packages/core/test/*.test.mjs packages/analysis/test/*.test.mjs packages/agent/test/*.test.mjs",
+    "data:download": "node scripts/download-trips.mjs",
+    "data:import": "python scripts/import_trips.py",
+    "data:weather": "node scripts/fetch-weather.mjs",
+    "analyze": "node packages/analysis/src/cli.mjs",
+    "v1:test": "node src/reproduce.js test",
+    "v1:validate": "node src/reproduce.js validate"
   }
 }

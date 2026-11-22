@@ -6,3 +6,11 @@ dist/
 coverage/
 .DS_Store
 .vite/
+apps/web/node_modules/
+apps/web/dist/
+# Raw trip records are intentionally NOT redistributed (operator licence).
+data/raw/citibike/*.zip
+data/raw/citibike/*.csv
+data/raw/citibike/*.part
+data/raw/citibike/manifest-*.json
+data/raw/*.tmp

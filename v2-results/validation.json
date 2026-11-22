@@ -1,0 +1,347 @@
+{
+  "schemaVersion": "bikescope.v2-validation.v1",
+  "status": "pass",
+  "generatedAt": "2026-11-22T12:15:25.520168+00:00",
+  "git": {
+    "baselineCommit": "fb0429a",
+    "baselineBranch": "main",
+    "workingBranch": "feature/modern-stack-recent-data"
+  },
+  "datasets": [
+    {
+      "id": "citibike-jc-2024",
+      "label": "Citi Bike 2024（全年）",
+      "status": "complete",
+      "extent": [
+        "2024-01-01",
+        "2024-12-31"
+      ],
+      "hourRows": 8749,
+      "missingSlots": 35,
+      "hasWeather": false,
+      "split": {
+        "train": {
+          "requestedStart": "2024-01-01",
+          "requestedEnd": "2024-08-07",
+          "n": 5252,
+          "observedDays": 220
+        },
+        "val": {
+          "requestedStart": "2024-08-08",
+          "requestedEnd": "2024-10-19",
+          "n": 1752,
+          "observedDays": 73
+        },
+        "test": {
+          "requestedStart": "2024-10-20",
+          "requestedEnd": "2024-12-31",
+          "n": 1745,
+          "observedDays": 73
+        }
+      },
+      "metrics": [
+        {
+          "id": "calendar_mean",
+          "MAE": 40.55738619818198,
+          "RMSE": 61.15165050843414,
+          "R2": 0.6081855339951635,
+          "n": 1745
+        },
+        {
+          "id": "seasonal_naive",
+          "MAE": 31.582099239503755,
+          "RMSE": 50.12009913657009,
+          "R2": 0.7367987530912303,
+          "n": 1745
+        },
+        {
+          "id": "main",
+          "MAE": 25.922103277317476,
+          "RMSE": 38.89295599102026,
+          "R2": 0.8415084896336907,
+          "n": 1745
+        },
+        {
+          "id": "calendar_only",
+          "MAE": 50.97607028045876,
+          "RMSE": 75.77772886586371,
+          "R2": 0.3983453611916815,
+          "n": 1745
+        }
+      ],
+      "comparison": {
+        "main": "main",
+        "naive": "seasonal_naive",
+        "n": 1745,
+        "deltaMAE": -5.659995962186279,
+        "relativeMAEImprovement": 0.1792153181225712,
+        "deltaRMSE": -11.227143145549832,
+        "note": "deltaMAE<0 表示主模型 MAE 更低；relativeMAEImprovement<0 表示主模型劣于强基线，不隐瞒。"
+      },
+      "figures": 7
+    },
+    {
+      "id": "citibike-jc-2025",
+      "label": "Citi Bike 2025（一季度）",
+      "status": "complete",
+      "extent": [
+        "2024-12-31",
+        "2025-03-31"
+      ],
+      "hourRows": 2146,
+      "missingSlots": 38,
+      "hasWeather": false,
+      "split": {
+        "train": {
+          "requestedStart": "2024-12-31",
+          "requestedEnd": "2025-02-23",
+          "n": 1287,
+          "observedDays": 55
+        },
+        "val": {
+          "requestedStart": "2025-02-24",
+          "requestedEnd": "2025-03-13",
+          "n": 428,
+          "observedDays": 18
+        },
+        "test": {
+          "requestedStart": "2025-03-14",
+          "requestedEnd": "2025-03-31",
+          "n": 431,
+          "observedDays": 18
+        }
+      },
+      "metrics": [
+        {
+          "id": "calendar_mean",
+          "MAE": 41.654793594404644,
+          "RMSE": 58.7423729206902,
+          "R2": 0.5274569869032573,
+          "n": 431
+        },
+        {
+          "id": "seasonal_naive",
+          "MAE": 21.423377653996102,
+          "RMSE": 31.72562185112828,
+          "R2": 0.8621652696535144,
+          "n": 431
+        },
+        {
+          "id": "main",
+          "MAE": 26.96550926680459,
+          "RMSE": 42.76108256967747,
+          "R2": 0.749599173929915,
+          "n": 431
+        },
+        {
+          "id": "calendar_only",
+          "MAE": 44.40429465892567,
+          "RMSE": 63.27794754323674,
+          "R2": 0.45166856710763625,
+          "n": 431
+        }
+      ],
+      "comparison": {
+        "main": "main",
+        "naive": "seasonal_naive",
+        "n": 431,
+        "deltaMAE": 5.54213161280849,
+        "relativeMAEImprovement": -0.25869551021870335,
+        "deltaRMSE": 11.035460718549189,
+        "note": "deltaMAE<0 表示主模型 MAE 更低；relativeMAEImprovement<0 表示主模型劣于强基线，不隐瞒。"
+      },
+      "figures": 7
+    },
+    {
+      "id": "citibike-jc-2026",
+      "label": "Citi Bike 2026（一季度）",
+      "status": "complete",
+      "extent": [
+        "2025-12-31",
+        "2026-03-31"
+      ],
+      "hourRows": 2083,
+      "missingSlots": 101,
+      "hasWeather": false,
+      "split": {
+        "train": {
+          "requestedStart": "2025-12-31",
+          "requestedEnd": "2026-02-23",
+          "n": 1235,
+          "observedDays": 54
+        },
+        "val": {
+          "requestedStart": "2026-02-24",
+          "requestedEnd": "2026-03-13",
+          "n": 418,
+          "observedDays": 18
+        },
+        "test": {
+          "requestedStart": "2026-03-14",
+          "requestedEnd": "2026-03-31",
+          "n": 430,
+          "observedDays": 18
+        }
+      },
+      "metrics": [
+        {
+          "id": "calendar_mean",
+          "MAE": 42.86850578508012,
+          "RMSE": 61.1431441256587,
+          "R2": 0.30608328166717036,
+          "n": 430
+        },
+        {
+          "id": "seasonal_naive",
+          "MAE": 31.781911152295997,
+          "RMSE": 48.429961390055304,
+          "R2": 0.5646484833790559,
+          "n": 430
+        },
+        {
+          "id": "main",
+          "MAE": 25.250117142059054,
+          "RMSE": 37.780602074128566,
+          "R2": 0.7350587595852894,
+          "n": 430
+        },
+        {
+          "id": "calendar_only",
+          "MAE": 44.40587441789856,
+          "RMSE": 65.1075679582267,
+          "R2": 0.21318113896425261,
+          "n": 430
+        }
+      ],
+      "comparison": {
+        "main": "main",
+        "naive": "seasonal_naive",
+        "n": 430,
+        "deltaMAE": -6.531794010236943,
+        "relativeMAEImprovement": 0.2055192332184552,
+        "deltaRMSE": -10.649359315926738,
+        "note": "deltaMAE<0 表示主模型 MAE 更低；relativeMAEImprovement<0 表示主模型劣于强基线，不隐瞒。"
+      },
+      "figures": 7
+    },
+    {
+      "id": "uci-2011-2012",
+      "label": "UCI Bike Sharing 2011—2012（历史对照）",
+      "status": "complete",
+      "extent": [
+        "2011-01-01",
+        "2012-12-31"
+      ],
+      "hourRows": 17379,
+      "missingSlots": 165,
+      "hasWeather": true,
+      "split": {
+        "train": {
+          "requestedStart": "2011-01-01",
+          "requestedEnd": "2012-03-14",
+          "n": 10413,
+          "observedDays": 439
+        },
+        "val": {
+          "requestedStart": "2012-03-15",
+          "requestedEnd": "2012-08-07",
+          "n": 3502,
+          "observedDays": 146
+        },
+        "test": {
+          "requestedStart": "2012-08-08",
+          "requestedEnd": "2012-12-31",
+          "n": 3464,
+          "observedDays": 146
+        }
+      },
+      "metrics": [
+        {
+          "id": "calendar_mean",
+          "MAE": 121.78826666132423,
+          "RMSE": 171.3519781635917,
+          "R2": 0.3947586473472844,
+          "n": 3464
+        },
+        {
+          "id": "seasonal_naive",
+          "MAE": 65.56593223524928,
+          "RMSE": 112.64903555952606,
+          "R2": 0.7384195370913171,
+          "n": 3464
+        },
+        {
+          "id": "main",
+          "MAE": 62.28876806786391,
+          "RMSE": 102.88940433793883,
+          "R2": 0.7817814558031697,
+          "n": 3464
+        },
+        {
+          "id": "calendar_only",
+          "MAE": 106.67816608895744,
+          "RMSE": 151.60172752034455,
+          "R2": 0.5262397179907412,
+          "n": 3464
+        },
+        {
+          "id": "retrospective_weather",
+          "MAE": 60.597663361737176,
+          "RMSE": 99.7586319901063,
+          "R2": 0.7948595432605923,
+          "n": 3464
+        }
+      ],
+      "comparison": {
+        "main": "main",
+        "naive": "seasonal_naive",
+        "n": 3464,
+        "deltaMAE": -3.277164167385365,
+        "relativeMAEImprovement": 0.04998272815868711,
+        "deltaRMSE": -9.759631221587227,
+        "note": "deltaMAE<0 表示主模型 MAE 更低；relativeMAEImprovement<0 表示主模型劣于强基线，不隐瞒。"
+      },
+      "figures": 7
+    }
+  ],
+  "tests": {
+    "nodeTestSuites": "packages/core + packages/analysis + packages/agent",
+    "nodeTestsPassed": 17,
+    "browserChecks": 15,
+    "browserPassed": 15,
+    "pageErrors": 0,
+    "externalRequests": 0
+  },
+  "frontend": {
+    "framework": "Vite 8.3.8 + React + TypeScript",
+    "build": "tsc -b && vite build succeeded",
+    "distAssets": [
+      "index.html",
+      "assets/index-*.js",
+      "assets/index-*.css"
+    ]
+  },
+  "agent": {
+    "providers": [
+      "rule",
+      "deepseek"
+    ],
+    "deepseekKeyConfigured": false,
+    "twoStageMockEndToEnd": "passed",
+    "fallbackHonest": true
+  },
+  "figures": {
+    "svg": 28,
+    "dashboardScreenshot": "v2-results/figures/v2-dashboard-2024.png"
+  },
+  "licensing": {
+    "uci": "CC BY 4.0",
+    "citibike": "official Data Sharing Policy; raw trip ZIPs not committed, only hourly aggregates"
+  },
+  "remaining": [
+    "真实 DEEPSEEK_API_KEY 联网调用未验证",
+    "论文需按 v2-results 口径重写",
+    "最终PDF与eLearning提交",
+    "代码许可证与是否公开仓库"
+  ]
+}

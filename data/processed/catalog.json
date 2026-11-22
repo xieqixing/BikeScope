@@ -1,0 +1,132 @@
+{
+  "schemaVersion": "bikescope.catalog.v1",
+  "generatedAt": "2026-11-22T10:32:04.335Z",
+  "datasets": [
+    {
+      "id": "citibike-jc-2024",
+      "label": "Citi Bike 2024（全年）",
+      "extent": [
+        "2024-01-01",
+        "2024-12-31"
+      ],
+      "hourRows": 8749,
+      "dayRows": 366,
+      "capabilities": {
+        "hasWeather": false,
+        "hasTemperature": false,
+        "hasUserSplit": true,
+        "hasWorkingday": true,
+        "hasHoliday": false,
+        "hasStation": false,
+        "timezone": "America/New_York",
+        "tzPolicy": "按行程记录中的本地日历日期与小时聚合，不转换为 UTC",
+        "normalization": null,
+        "granularity": "hour"
+      },
+      "source": {
+        "name": "Citi Bike System Data (Jersey City / Hoboken partition)",
+        "url": "https://citibikenyc.com/system-data",
+        "license": "https://citibikenyc.com/data-sharing-policy",
+        "period": "2024-01-01..2024-12-31",
+        "note": "按 started_at 聚合的系统级小时出发次数；不含个人身份或站点信息。原始行程明细不作为独立数据集分发。"
+      },
+      "auditOk": true
+    },
+    {
+      "id": "citibike-jc-2025",
+      "label": "Citi Bike 2025（一季度）",
+      "extent": [
+        "2024-12-31",
+        "2025-03-31"
+      ],
+      "hourRows": 2146,
+      "dayRows": 91,
+      "capabilities": {
+        "hasWeather": false,
+        "hasTemperature": false,
+        "hasUserSplit": true,
+        "hasWorkingday": true,
+        "hasHoliday": false,
+        "hasStation": false,
+        "timezone": "America/New_York",
+        "tzPolicy": "按行程记录中的本地日历日期与小时聚合，不转换为 UTC",
+        "normalization": null,
+        "granularity": "hour"
+      },
+      "source": {
+        "name": "Citi Bike System Data (Jersey City / Hoboken partition)",
+        "url": "https://citibikenyc.com/system-data",
+        "license": "https://citibikenyc.com/data-sharing-policy",
+        "period": "2024-12-31..2025-03-31",
+        "note": "按 started_at 聚合的系统级小时出发次数；不含个人身份或站点信息。原始行程明细不作为独立数据集分发。"
+      },
+      "auditOk": true
+    },
+    {
+      "id": "citibike-jc-2026",
+      "label": "Citi Bike 2026（一季度）",
+      "extent": [
+        "2025-12-31",
+        "2026-03-31"
+      ],
+      "hourRows": 2083,
+      "dayRows": 90,
+      "capabilities": {
+        "hasWeather": false,
+        "hasTemperature": false,
+        "hasUserSplit": true,
+        "hasWorkingday": true,
+        "hasHoliday": false,
+        "hasStation": false,
+        "timezone": "America/New_York",
+        "tzPolicy": "按行程记录中的本地日历日期与小时聚合，不转换为 UTC",
+        "normalization": null,
+        "granularity": "hour"
+      },
+      "source": {
+        "name": "Citi Bike System Data (Jersey City / Hoboken partition)",
+        "url": "https://citibikenyc.com/system-data",
+        "license": "https://citibikenyc.com/data-sharing-policy",
+        "period": "2025-12-31..2026-03-31",
+        "note": "按 started_at 聚合的系统级小时出发次数；不含个人身份或站点信息。原始行程明细不作为独立数据集分发。"
+      },
+      "auditOk": true
+    },
+    {
+      "id": "uci-2011-2012",
+      "label": "UCI Bike Sharing 2011—2012（历史对照）",
+      "extent": [
+        "2011-01-01",
+        "2012-12-31"
+      ],
+      "hourRows": 17379,
+      "dayRows": 731,
+      "capabilities": {
+        "hasWeather": true,
+        "hasTemperature": true,
+        "hasUserSplit": true,
+        "hasWorkingday": true,
+        "hasHoliday": true,
+        "hasStation": false,
+        "timezone": "unspecified",
+        "tzPolicy": "逻辑日历键，不能据此推断源数据真实时区",
+        "normalization": {
+          "temp": "source-normalized 0..1",
+          "hum": "source-normalized 0..1",
+          "windspeed": "source-normalized 0..1",
+          "note": "网页与 Readme 的换算公式冲突，本项目不做反推"
+        },
+        "granularity": "hour"
+      },
+      "source": {
+        "name": "UCI Bike Sharing Dataset",
+        "url": "https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset",
+        "license": "CC BY 4.0",
+        "doi": "10.24432/C5W894",
+        "period": "2011-01-01..2012-12-31",
+        "note": "系统级小时/日汇总；原始归一化天气值保留，不做摄氏换算。"
+      },
+      "auditOk": true
+    }
+  ]
+}
