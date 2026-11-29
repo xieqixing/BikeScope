@@ -1,5 +1,5 @@
 /** Whitelisted statistical tools. The LLM may request them but never executes code or fetches URLs. */
-import { filterRows, summarize, groupMean, pearson, quantile, mean, WEEKDAYS } from '../../core/src/index.mjs';
+import { filterRows, summarize, groupMean, pearson, quantile, mean, WEEKDAYS, weatherTag } from '../../core/src/index.mjs';
 
 export const TOOL_NAMES = Object.freeze([
   'demand_summary', 'peak_hour', 'day_type_compare',
@@ -73,11 +73,11 @@ export function executeTool(name, args, ctx) {
         '诚实空态；切换到含天气字段的数据集（如 UCI 2011—2012）后才可用。');
     }
     const groups = groupMean(rows, ['weathersit'], category);
-    return pack(name, '天气编码的观察性比较', [
-      ...groups.map(g => ({ label: '天气编码 ' + g.weathersit + ' 均值（n=' + g.n + '）', value: fix(g.mean) })),
-      { label: 'temp 与 cnt 的 Pearson r', value: fix(pearson(rows, 'temp', category)) },
-      { label: 'hum 与 cnt 的 Pearson r', value: fix(pearson(rows, 'hum', category)) }
-    ], [groups.map(g => `天气编码 ${g.weathersit}：${fix(g.mean)}，n=${g.n}`).join('；') + '。', '组间日期、季节与年份构成不同，未控制混杂因素。'], '相关非因果；归一化值不做摄氏换算。');
+    return pack(name, '天气分组的观察性比较', [
+      ...groups.map(g => ({ label: weatherTag(g.weathersit) + ' 均值（n=' + g.n + '）', value: fix(g.mean) })),
+      { label: '气温（℃）与 cnt 的 Pearson r', value: fix(pearson(rows, 'temp', category)) },
+      { label: '相对湿度（%）与 cnt 的 Pearson r', value: fix(pearson(rows, 'hum', category)) }
+    ], [groups.map(g => `${weatherTag(g.weathersit)}：${fix(g.mean)}，n=${g.n}`).join('；') + '。', '组间日期、季节与年份构成不同，未控制混杂因素。'], '标签与单位采用随包 Readme.txt：temp×41 ℃、hum×100 %；线性换算不改变 Pearson r，相关非因果。');
   }
 
   if (name === 'anomaly_days') {

@@ -4,6 +4,7 @@
 import type { ReactElement } from 'react';
 import type { Capabilities, Filters } from '../lib/api';
 import { CATEGORY_LABELS, WEEKDAYS, fmt, hourLabel } from '../lib/stats';
+import { weatherTag } from '../lib/dictionary';
 
 export interface FilterBarProps {
   filters: Filters;
@@ -81,11 +82,11 @@ export function FilterBar({
           </select>
         </label>
         <label>
-          天气编码
+          天气（随包 Readme.txt）
           <select value={filters.weather} disabled={!capabilities.hasWeather}
             onChange={event => onChange({ weather: event.target.value })}>
             <option value="all">全部天气</option>
-            {weatherCodes.map(code => <option key={code} value={String(code)}>天气 {code}</option>)}
+            {weatherCodes.map(code => <option key={code} value={String(code)}>{weatherTag(code)}</option>)}
           </select>
           {!capabilities.hasWeather ? <span className="field-hint">该数据集不含天气字段</span> : null}
         </label>

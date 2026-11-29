@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import {
   rowsToObjects, auditDataset, eda as buildEda, inferSplits, splitRows, splitSummary,
-  groupMean, quantile, mean, WEEKDAYS
+  groupMean, quantile, mean, WEEKDAYS, weatherLabel
 } from '../../core/src/index.mjs';
 
 const HOUR = 3600000;
@@ -125,15 +125,15 @@ function makeFeatures(rows, capabilities) {
 }
 
 function stratified(test, predicted, capabilities) {
-  const group = (name, keyFn, levels) => levels.map(level => {
+  const group = (name, keyFn, levels, labelFn = null) => levels.map(level => {
     const actual = [], pred = [];
     test.forEach((r, i) => { if (keyFn(r) === level) { actual.push(Number(r.cnt)); pred.push(predicted[i]); } });
-    return { level, ...metrics(actual, pred) };
+    return { level, ...(labelFn ? { label: labelFn(level) } : {}), ...metrics(actual, pred) };
   });
   return {
     hr: group('hr', r => Number(r.hr), Array.from({ length: 24 }, (_, i) => i)),
     weekType: group('weekType', r => Number(r.workingday ?? 0), [0, 1]),
-    weather: capabilities.hasWeather ? group('weather', r => Number(r.weathersit), [1, 2, 3, 4]) : [],
+    weather: capabilities.hasWeather ? group('weather', r => Number(r.weathersit), [1, 2, 3, 4], weatherLabel) : [],
     note: capabilities.hasWeather ? '空组 n=0、指标 null。' : '该数据集不含天气字段，天气分层未提供。'
   };
 }
@@ -277,8 +277,11 @@ export function runExperiment(dataset, audit, options = {}) {
 }
 
 const COLORS = ['#164f86', '#b04424', '#287747', '#70549a', '#8a6313'];
+/** Dataset labels / sources are user-supplied; escape them before embedding into SVG. */
+const escapeXml = value => String(value ?? '').replace(/[<>&"']/g,
+  ch => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[ch]);
 function svgFrame(title, subtitle, body, height = 520) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 ${height}" width="1120" height="${height}" font-family="Segoe UI,Microsoft YaHei,Arial,sans-serif"><rect width="1120" height="${height}" fill="#ffffff"/><text x="28" y="34" font-size="20" fill="#111111">${title}</text><text x="28" y="58" font-size="12" fill="#555555">${subtitle}</text>${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 ${height}" width="1120" height="${height}" font-family="Segoe UI,Microsoft YaHei,Arial,sans-serif"><rect width="1120" height="${height}" fill="#ffffff"/><text x="28" y="34" font-size="20" fill="#111111">${escapeXml(title)}</text><text x="28" y="58" font-size="12" fill="#555555">${escapeXml(subtitle)}</text>${body}</svg>`;
 }
 function lineChart(title, subtitle, labels, series, options = {}) {
   const left = 80, right = 30, top = 90, bottom = 70, w = 1120 - left - right, h = 520 - top - bottom;
@@ -300,10 +303,10 @@ function lineChart(title, subtitle, labels, series, options = {}) {
       previous = i;
     });
     body += `<path d="${path}" fill="none" stroke="${COLORS[si % COLORS.length]}" stroke-width="2.4"/>`;
-    body += `<rect x="${left + si * 190}" y="62" width="12" height="12" fill="${COLORS[si % COLORS.length]}"/><text x="${left + si * 190 + 18}" y="72" font-size="11" fill="#333333">${s.name}</text>`;
+    body += `<rect x="${left + si * 190}" y="62" width="12" height="12" fill="${COLORS[si % COLORS.length]}"/><text x="${left + si * 190 + 18}" y="72" font-size="11" fill="#333333">${escapeXml(s.name)}</text>`;
   });
   const step = Math.max(1, Math.ceil(labels.length / 12));
-  labels.forEach((label, i) => { if (i % step === 0) body += `<text x="${x(i)}" y="${top + h + 22}" text-anchor="middle" font-size="10" fill="#555555">${label}</text>`; });
+  labels.forEach((label, i) => { if (i % step === 0) body += `<text x="${x(i)}" y="${top + h + 22}" text-anchor="middle" font-size="10" fill="#555555">${escapeXml(label)}</text>`; });
   return svgFrame(title, subtitle, body);
 }
 function barChart(title, subtitle, items, yLabel) {
@@ -318,11 +321,12 @@ function barChart(title, subtitle, items, yLabel) {
   }
   items.forEach((item, i) => {
     const value = Number(item.value) || 0, bh = value / max * h;
-    body += `<rect x="${left + i * bw + 6}" y="${top + h - bh}" width="${Math.max(2, bw - 12)}" height="${bh}" fill="${COLORS[i % COLORS.length]}"><title>${item.label}: ${value}</title></rect>`;
-    body += `<text x="${left + i * bw + bw / 2}" y="${top + h + 20}" text-anchor="middle" font-size="10" fill="#444444">${item.label}</text>`;
-    if (item.note) body += `<text x="${left + i * bw + bw / 2}" y="${top + h - bh - 6}" text-anchor="middle" font-size="10" fill="#333333">${item.note}</text>`;
+    const label = escapeXml(item.label);
+    body += `<rect x="${left + i * bw + 6}" y="${top + h - bh}" width="${Math.max(2, bw - 12)}" height="${bh}" fill="${COLORS[i % COLORS.length]}"><title>${label}: ${value}</title></rect>`;
+    body += `<text x="${left + i * bw + bw / 2}" y="${top + h + 20}" text-anchor="middle" font-size="10" fill="#444444">${label}</text>`;
+    if (item.note) body += `<text x="${left + i * bw + bw / 2}" y="${top + h - bh - 6}" text-anchor="middle" font-size="10" fill="#333333">${escapeXml(item.note)}</text>`;
   });
-  body += `<text x="${left}" y="${top - 22}" font-size="12" fill="#333333">${yLabel}</text>`;
+  body += `<text x="${left}" y="${top - 22}" font-size="12" fill="#333333">${escapeXml(yLabel)}</text>`;
   return svgFrame(title, subtitle, body);
 }
 
@@ -362,17 +366,20 @@ export function analyzeDataset(dataset, options = {}) {
   const analysisEda = buildEda(rows, audit.capabilities);
   const experiment = audit.ok ? runExperiment(dataset, audit, options) : null;
   const meta = { id: dataset.id, label: dataset.label || dataset.id, extent: audit.extent };
-  const figures = buildFigures(analysisEda, experiment, meta);
-  return {
+  const figureSources = buildFigures(analysisEda, experiment, meta);
+  const result = {
     schemaVersion: 'bikescope.analysis.v2',
     status: audit.ok ? 'complete' : 'blocked',
     dataset: meta,
     source: dataset.source,
     capabilities: audit.capabilities,
-    audit, eda: analysisEda, experiment, figures: Object.keys(figures),
+    audit, eda: analysisEda, experiment, figures: Object.keys(figureSources),
     limitations: experiment ? experiment.limitations : ['审计阻断，未运行实验'],
     policy: '所有划分、特征与图形按数据集实际范围与能力动态生成；不硬编码年份。'
   };
+  // The CLI can request the SVG sources once, instead of rebuilding every figure a second time.
+  if (options.withFigureSources) result.figureSources = figureSources;
+  return result;
 }
 
 export { metrics, trainForest, predictForest, makeFeatures, rng, quantile, groupMean };

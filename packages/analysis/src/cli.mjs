@@ -18,23 +18,22 @@ for (const file of files) {
   const dataset = JSON.parse(await fs.readFile(path.join(PROCESSED, file), 'utf8'));
   let result;
   try {
-    result = analyzeDataset(dataset);
+    // Figure sources are computed exactly once, inside the engine.
+    result = analyzeDataset(dataset, { withFigureSources: true });
   } catch (error) {
     result = { schemaVersion: 'bikescope.analysis.v2', status: 'error', dataset: { id: dataset.id, label: dataset.label }, error: error.message, figures: [] };
   }
-  const rawFigures = result.figures || [];
   const figureFiles = [];
   if (result.status === 'complete') {
-    // Rebuild figure source strings only for writing; they are deterministic.
-    const { buildFigures } = await import('./engine.mjs');
-    const graphics = buildFigures(result.eda, result.experiment, result.dataset);
-    for (const [name, svg] of Object.entries(graphics)) {
+    for (const [name, svg] of Object.entries(result.figureSources || {})) {
       const target = path.join(FIGURES, `${dataset.id}-${name}`);
       await fs.writeFile(target, svg, 'utf8');
       figureFiles.push(`v2-results/figures/${dataset.id}-${name}`);
     }
   }
-  result.figures = figureFiles.length ? figureFiles : rawFigures;
+  // Never serialise the temporary SVG sources, and never list figures that were not written.
+  delete result.figureSources;
+  result.figures = figureFiles;
   await fs.writeFile(path.join(RESULTS, `${dataset.id}.analysis.json`), JSON.stringify(result), 'utf8');
   summary.push({
     id: dataset.id, label: dataset.label, status: result.status,

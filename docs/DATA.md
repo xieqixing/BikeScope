@@ -76,7 +76,7 @@ Data Sharing Policy 允许把数据用于任何合法目的、并可作为非商
 
 ## 6. 时间划分不再绑定年份
 
-`packages/core/src/splits.mjs::inferSplits()` 按 `extent` 的实际天数切分：默认 60% 训练 / 20% 验证 / 20% 测试，边界取整到自然日，跨度不足 90 天拒绝训练。划分结果写入 `experiment.split` 与 `splitPolicy`；所有模型共用同一测试小时集合并用 `testRowHash` 断言。
+`packages/core/src/splits.mjs::inferSplits()` 按 `extent` 的实际天数切分：默认 60% 训练 / 20% 验证 / 20% 测试，边界取整到自然日，跨度不足 45 天（`MIN_SPAN_DAYS`）拒绝训练。划分结果写入 `experiment.split` 与 `splitPolicy`；所有模型共用同一测试小时集合并用 `testRowHash` 断言。
 
 因此 2011—2012、2024—2025、2026 的数据集可以跑**完全相同**的引擎，只是特征集合、可用对照模型和数值不同。
 
@@ -88,21 +88,21 @@ Data Sharing Policy 允许把数据用于任何合法目的、并可作为非商
 | 无用户拆分 | 构成图隐藏，类别切换回退 `cnt`，`registeredShare` 为 null |
 | 无法定假日表 | `workingday` 按周末近似，图注与 agent 证据明确标注 |
 | 缺小时记录 | 保留缺槽列表，均值分母用真实 n，折线断线，不插值 |
-| 归一化语义冲突 | 只报告 `capabilities.normalization` 描述，不做摄氏换算 |
+| 字段字典 | UCI 对照集统一采用随包 `Readme.txt`：季节／天气编码标注中文名称，展示层按 41／50／100／67 倍分母换算为 ℃、℃、%、km·h⁻¹；底层保留归一化原值，未采用 UCI 网页的另一套公式 |
 
 ## 8. 新增一个任意年代的数据集
 
 1. 准备原始文件到 `data/raw/`（不要提交）；
 2. 写或配置一个适配器输出 `data/processed/<id>.json`，至少含 `schemaVersion`、`id`、`label`、`source`、`capabilities`、`hour.columns/rows`、`day.columns/rows`；
-3. `node scripts/build-datasets.mjs` 统一审计并刷新 `catalog.json`；
+3. `npm run data:build`（即 `node scripts/build-datasets.mjs`）统一审计并刷新 `catalog.json`；
 4. `npm run analyze` 生成 `v2-results/<id>.analysis.json` 与 SVG；
 5. `GET /api/reload` 或重启服务；前端数据集下拉框自动出现新条目。
 
 ## 9. 复现与验证
 
 ```bash
-npm test                     # 16 项自动化测试（schema / 引擎 / 智能体）
-node scripts/build-datasets.mjs
+npm test                     # 29 项自动化测试（server 配置 / schema / 引擎 / 智能体）
+npm run data:build
 npm run analyze
 ```
 

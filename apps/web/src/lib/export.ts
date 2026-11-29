@@ -63,7 +63,14 @@ export function exportFilteredJson(p: FilteredExportPayload): void {
     },
     dailyAggregate: p.daily.map(d => ({ date: d.date, demandSum: d.sum, n: d.n })),
     audit: p.audit,
-    note: '统计关联不代表因果；不补零、不换算归一化天气量、不重训模型、不编造缺失字段。',
+    dictionary: {
+      adopted: 'UCI Bike Sharing 随包 Readme.txt（未采用 UCI 数据集网页的 (t−t_min)/(t_max−t_min) 公式）',
+      season: { 1: '春季', 2: '夏季', 3: '秋季', 4: '冬季' },
+      weathersit: { 1: '晴／少云', 2: '雾／多云', 3: '小雨／小雪', 4: '大雨／冰雪雾' },
+      displayUnits: 'temp×41 ℃；atemp×50 ℃；hum×100 %；windspeed×67 km/h',
+      note: '导出文件保留原始归一化值；换算仅用于图表展示。'
+    },
+    note: '统计关联不代表因果；不补零、不重训模型、不编造缺失字段；天气标签与展示单位采用随包 Readme.txt。',
   };
   triggerDownload(
     'BikeScope-筛选数据.json',

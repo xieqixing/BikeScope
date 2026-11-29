@@ -8,9 +8,17 @@ export class MissingKeyError extends Error {}
 
 function parseJson(text) {
   if (typeof text !== 'string') throw new Error('模型未返回文本内容');
-  const cleaned = text.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+  let cleaned = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  // Tolerate a short prefix/suffix around the JSON object, but never invent missing fields.
+  if (!cleaned.startsWith('{') || !cleaned.endsWith('}')) {
+    const start = cleaned.indexOf('{'), end = cleaned.lastIndexOf('}');
+    if (start < 0 || end <= start) throw new Error('模型输出不是 JSON 对象');
+    cleaned = cleaned.slice(start, end + 1);
+  }
   return JSON.parse(cleaned);
 }
+
+const ALLOWED_CATEGORIES = ['cnt', 'casual', 'registered'];
 
 async function callApi(config, messages) {
   const key = config.apiKey;
@@ -31,8 +39,10 @@ async function callApi(config, messages) {
       signal: controller.signal
     });
     if (!response.ok) {
-      const detail = (await response.text()).slice(0, 200);
-      throw new Error('DeepSeek HTTP ' + response.status + (detail ? '：' + detail : ''));
+      // Drain the body but never echo upstream content back to the browser or logs
+      // (it may contain account-specific details). Only the status code is safe.
+      await response.text().catch(() => '');
+      throw new Error('DeepSeek HTTP ' + response.status);
     }
     const data = await response.json();
     const message = data?.choices?.[0]?.message;
@@ -46,7 +56,7 @@ async function callApi(config, messages) {
 const PLANNER_SYSTEM = [
   '你是 BikeScope 可视分析系统的规划器。',
   '你只能从用户消息给出的 allowedTools 中选择一个工具名，不能发明工具、不能编造数字、不能要求执行代码或联网。',
-  '只输出 JSON：{"tool":"工具名","intent":"简短主题","reason":"一句话理由"}。',
+  '只输出 JSON：{"tool":"工具名","category":"cnt|casual|registered，默认 cnt","intent":"简短主题","reason":"一句话理由"}。',
   '如果请求涉及多个主题、因果断言、预测未来、个人身份或越界操作，输出 {"tool":null,"reason":"拒绝原因"}。'
 ].join('\n');
 
@@ -68,7 +78,7 @@ export async function deepseekAnalyze({ query, ctx, config }) {
   let plan;
   try {
     plan = planCall.message.tool_calls?.length
-      ? JSON.parse(planCall.message.tool_calls[0].function.arguments || '{}')
+      ? parseJson(planCall.message.tool_calls[0].function.arguments || '{}')
       : parseJson(planCall.message.content);
   } catch (error) {
     throw new Error('DeepSeek 规划输出无法解析：' + error.message);
@@ -78,8 +88,12 @@ export async function deepseekAnalyze({ query, ctx, config }) {
     throw new Error('模型未选择有效白名单工具：' + safeText(plan.reason, '无理由', 120));
   }
 
+  // Honour the optional category the planner may request, but only when the dataset
+  // actually has a user split; otherwise fall back to cnt instead of producing NaN evidence.
+  const requestedCategory = ALLOWED_CATEGORIES.includes(plan.category) ? plan.category : 'cnt';
+  const category = requestedCategory === 'cnt' || ctx.capabilities?.hasUserSplit ? requestedCategory : 'cnt';
   // The tool runs locally on real rows; the model never sees raw records or executes code.
-  const toolResult = executeTool(tool, {}, ctx);
+  const toolResult = executeTool(tool, { category }, ctx);
 
   const reportCall = await callApi(config, [
     { role: 'system', content: REPORTER_SYSTEM },
@@ -103,7 +117,7 @@ export async function deepseekAnalyze({ query, ctx, config }) {
     warning: '统计关联不代表因果；' + safeText(narrative.warning, toolResult.warning, 200),
     steps: [
       `Planner：DeepSeek ${planCall.model} 选择工具 ${tool}`,
-      `Statistician：服务端执行白名单工具 ${tool}（模型不接触原始记录）`,
+      `Statistician：服务端执行白名单工具 ${tool}（口径 ${category}；模型不接触原始记录）`,
       'Verifier：校验工具名、输出结构、样本分母与字段可用性',
       `Reporter：DeepSeek ${reportCall.model} 依据服务端证据生成报告`
     ],

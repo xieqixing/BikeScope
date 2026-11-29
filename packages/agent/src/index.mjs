@@ -78,8 +78,8 @@ export function agentStatus(config = {}) {
     deepseek: {
       configured,
       model: config.model || DEFAULT_MODEL,
-      endpoint: DEFAULT_ENDPOINT,
-      keySource: 'DEEPSEEK_API_KEY 环境变量（仅在服务端读取）',
+      endpoint: config.endpoint || DEFAULT_ENDPOINT,
+      keySource: 'DEEPSEEK_API_KEY（服务端环境变量或根目录 .env；仅在服务端读取）',
       privacy: '只发送聚合统计与来源元信息；不发送原始行程、站点标识或个人信息',
       tools: TOOL_NAMES,
       fallback: '无密钥、超时、限流或输出校验失败时自动回退到离线规则智能体，并在结果中标记 usedFallback'

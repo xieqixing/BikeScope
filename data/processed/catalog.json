@@ -1,6 +1,6 @@
 {
   "schemaVersion": "bikescope.catalog.v1",
-  "generatedAt": "2026-11-22T12:26:13.998Z",
+  "generatedAt": "2026-11-23T03:06:53.271Z",
   "datasets": [
     {
       "id": "citibike-jc-2024",
@@ -111,10 +111,11 @@
         "timezone": "unspecified",
         "tzPolicy": "逻辑日历键，不能据此推断源数据真实时区",
         "normalization": {
-          "temp": "source-normalized 0..1",
-          "hum": "source-normalized 0..1",
-          "windspeed": "source-normalized 0..1",
-          "note": "网页与 Readme 的换算公式冲突，本项目不做反推"
+          "temp": "source-normalized 0..1；Readme.txt：°C/41",
+          "atemp": "source-normalized 0..1；Readme.txt：°C/50",
+          "hum": "source-normalized 0..1；Readme.txt：%/100",
+          "windspeed": "source-normalized 0..1；Readme.txt：km·h⁻¹/67",
+          "policy": "字段字典采用随包 Readme.txt；UCI 网页的 (t−t_min)/(t_max−t_min) 公式未采用"
         },
         "granularity": "hour"
       },
@@ -124,7 +125,7 @@
         "license": "CC BY 4.0",
         "doi": "10.24432/C5W894",
         "period": "2011-01-01..2012-12-31",
-        "note": "系统级小时/日汇总；原始归一化天气值保留，不做摄氏换算。"
+        "note": "系统级小时/日汇总；底层保留原始归一化值，展示层按随包 Readme.txt 的分母换算为摄氏度、百分比与 km/h。"
       },
       "auditOk": true
     }

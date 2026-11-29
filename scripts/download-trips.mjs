@@ -34,6 +34,24 @@ const region = arg('--region', 'jc');
 const concurrency = Number(arg('--concurrency', '3'));
 const timeoutMs = Number(arg('--timeout', '600000'));
 
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+if (!MONTH_RE.test(start) || !MONTH_RE.test(end) || start > end) {
+  console.error('参数错误：--start / --end 必须是 YYYY-MM，且 --start 不晚于 --end');
+  process.exit(2);
+}
+if (!['jc', 'nyc'].includes(region)) {
+  console.error('参数错误：--region 只能是 jc 或 nyc');
+  process.exit(2);
+}
+if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 8) {
+  console.error('参数错误：--concurrency 必须是 1—8 的整数');
+  process.exit(2);
+}
+if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+  console.error('参数错误：--timeout 必须是正数毫秒');
+  process.exit(2);
+}
+
 function monthsBetween(start, end) {
   const out = [];
   let [y, m] = start.split('-').map(Number);
@@ -59,31 +77,39 @@ function streamDownload(url, target, redirects = 0) {
   return new Promise(resolve => {
     if (redirects > 5) return resolve(null);
     const tmp = target + '.part';
+    let settled = false;
+    const cleanup = () => unlink(tmp).catch(() => {});
+    const finish = async (value, removeTmp = false) => {
+      if (settled) return;
+      settled = true;
+      if (removeTmp) await cleanup();
+      resolve(value);
+    };
     const request = https.get(url, { timeout: timeoutMs }, response => {
       if (response.statusCode >= 300 && response.statusCode < 400 && response.headers.location) {
         response.resume();
-        return streamDownload(new URL(response.headers.location, url).href, target, redirects + 1).then(resolve);
+        return streamDownload(new URL(response.headers.location, url).href, target, redirects + 1).then(v => finish(v));
       }
-      if (response.statusCode !== 200) { response.resume(); return resolve(null); }
+      if (response.statusCode !== 200) { response.resume(); return void finish(null); }
       const file = createWriteStream(tmp);
       response.pipe(file);
       file.on('finish', async () => {
         try {
           const bytes = await readFile(tmp);
           if (bytes.length < 1024 || bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
-            await unlink(tmp);
-            return resolve(null);
+            await finish(null, true);
+            return;
           }
           await rename(tmp, target);
-          resolve({ bytes: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex'), url });
+          finish({ bytes: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex'), url });
         } catch {
-          resolve(null);
+          finish(null, true);
         }
       });
-      file.on('error', () => resolve(null));
+      file.on('error', () => finish(null, true));
     });
-    request.on('timeout', () => request.destroy());
-    request.on('error', () => resolve(null));
+    request.on('timeout', () => { request.destroy(); finish(null, true); });
+    request.on('error', () => finish(null, true));
   });
 }
 
@@ -116,7 +142,7 @@ async function worker() {
     console.log(item.error ? `FAIL ${ym}: ${item.error}` : `${item.cached ? 'CACHED' : 'OK'} ${ym} ${(item.bytes / 1048576).toFixed(2)} MiB`);
   }
 }
-await Promise.all(Array.from({ length: Math.max(1, Math.min(8, concurrency)) }, worker));
+await Promise.all(Array.from({ length: concurrency }, worker));
 results.sort((a, b) => a.ym.localeCompare(b.ym));
 const manifest = {
   schemaVersion: 'bikescope.raw-download.v1',

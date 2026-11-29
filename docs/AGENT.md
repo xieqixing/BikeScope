@@ -11,18 +11,28 @@
 
 ## 2. 配置
 
+推荐把配置写进根目录 `.env`（模板为 `.env.example`，`.env` 不入库）：
+
+```dotenv
+DEEPSEEK_API_KEY=sk-...
+DEEPSEEK_MODEL=deepseek-chat
+DEEPSEEK_TIMEOUT_MS=20000
+```
+
+也可以只在 shell 中临时覆盖（外部环境变量优先于 `.env`）：
+
 ```bash
-DEEPSEEK_API_KEY=sk-... DEEPSEEK_MODEL=deepseek-chat npm run dev
+DEEPSEEK_API_KEY=sk-... npm run dev
 ```
 
 | 变量 | 默认 | 备注 |
 |---|---|---|
 | `DEEPSEEK_API_KEY` | 空 | 未配置时 `deepseek` 请求立即回退到 `rule`，`fallbackReason` 写明「未配置 DEEPSEEK_API_KEY」 |
 | `DEEPSEEK_MODEL` | `deepseek-chat` | 按官方平台当前模型名调整；DeepSeek 模型名会更新，请核对 `https://api-docs.deepseek.com/` |
-| `DEEPSEEK_ENDPOINT` | `https://api.deepseek.com/chat/completions` | OpenAI 兼容端点；也支持 `https://api.deepseek.com/v1` |
-| `DEEPSEEK_TIMEOUT_MS` | `20000` | 单次请求超时，超时回退 |
+| `DEEPSEEK_ENDPOINT` | `https://api.deepseek.com/chat/completions` | OpenAI 兼容端点；服务端只接受 http/https，非法值回退官方端点 |
+| `DEEPSEEK_TIMEOUT_MS` | `20000` | 单次请求超时（1000—120000 ms），超时回退 |
 
-`GET /api/agent/status` 返回 `configured`、`model`、`endpoint`、`tools`、`fallback` 与隐私说明，**不返回密钥**。
+`apps/server/src/config.mjs` 统一读取并校验上述变量，密钥不会进入前端、日志或 `GET /api/agent/status`。该接口返回 `configured`、`model`、**实际生效的** `endpoint`、`tools`、`fallback` 与隐私说明，**不返回密钥**。服务端口 `PORT`/`HOST` 也在同一份 `.env` 中，Vite 代理自动跟随。
 
 ## 3. 两阶段工作流（真实 agent 但工具受限）
 
@@ -50,7 +60,7 @@ evidence（服务端算出的数字）
 | `demand_summary` | 当前筛选样本数、总量、均值、观测日、用户构成 |
 | `peak_hour` | 小时均值最高/最低及各自真实分母 n |
 | `day_type_compare` | 工作日 / 非工作日观察性比较 |
-| `environment_relation` | 天气分组与温湿度相关；无天气字段时返回诚实空态 |
+| `environment_relation` | 天气分组（标签按随包 `Readme.txt`）与气温 ℃／湿度 % 相关；无天气字段时返回诚实空态 |
 | `anomaly_days` | 日总量 Tukey 1.5×IQR 候选 |
 | `data_quality` | 全量审计计数与当前筛选样本 |
 | `model_metrics` | 读取冻结实验指标，不重训 |
@@ -90,9 +100,9 @@ evidence（服务端算出的数字）
 ## 8. 测试
 
 ```bash
-npm test
+npm test          # 29 项，含服务端配置与 .env 加载
 ```
 
-智能体测试覆盖：白名单拒绝越界/多意图、天气字段诚实空态、实验未就绪不伪造指标、未知工具拒绝、无密钥与失败调用回退、密钥不出现在任何返回或状态里。
+智能体测试覆盖：白名单拒绝越界/多意图、天气字段诚实空态、实验未就绪不伪造指标、未知工具拒绝、无密钥与失败调用回退、两阶段 mock、规划器 `category` 的白名单校验与字段缺失回退、密钥不出现在任何返回或状态里。
 
 > 本项目**没有**用真实密钥做过联网调用验证；未配置密钥时所有 `deepseek` 请求都会走回退路径。接入自己的密钥后请自行核对平台模型名、计费与数据出境政策，并按学校课程要求说明 AI 使用方式。

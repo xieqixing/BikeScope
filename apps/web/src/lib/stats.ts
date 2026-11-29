@@ -4,6 +4,7 @@
  * 天气、用户拆分等字段可能为 null，缺失值直接跳过，不换算、不伪造。 */
 
 import type { Capabilities, Category, Filters, HourRow } from './api';
+import { weatherTag } from './dictionary';
 
 export const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
 
@@ -107,7 +108,7 @@ export function filterDescription(f: Filters): string {
   return [
     `${f.start || '不限'} 至 ${f.end || '不限'}`,
     f.workingday === 'all' ? '全部日类型' : f.workingday === '1' ? '工作日' : '非工作日',
-    f.weather === 'all' ? '全部天气' : `天气 ${f.weather}`,
+    f.weather === 'all' ? '全部天气' : weatherTag(Number(f.weather)),
     f.weekday === 'all' ? '全部星期' : WEEKDAYS[Number(f.weekday)],
     `${hourLabel(f.hourStart)}–${hourLabel(f.hourEnd)}`,
     CATEGORY_LABELS[f.category],

@@ -10,10 +10,11 @@
     "dev:web": "npm --prefix apps/web run dev",
     "build": "npm --prefix apps/web run build",
     "start": "node apps/server/src/index.mjs",
-    "test": "node --test packages/core/test/*.test.mjs packages/analysis/test/*.test.mjs packages/agent/test/*.test.mjs",
+    "test": "node --test apps/server/test/*.test.mjs packages/core/test/*.test.mjs packages/analysis/test/*.test.mjs packages/agent/test/*.test.mjs",
     "data:download": "node scripts/download-trips.mjs",
     "data:import": "python scripts/import_trips.py",
-    "data:weather": "node scripts/fetch-weather.mjs",
-    "analyze": "node packages/analysis/src/cli.mjs"
+    "data:build": "node scripts/build-datasets.mjs",
+    "analyze": "node packages/analysis/src/cli.mjs",
+    "validate": "python scripts/browser-validate.py"
   }
 }

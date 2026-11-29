@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
 import { DATASET_SCHEMA_VERSION, OPTIONAL_COLUMNS, dateDiff, isValidDate, auditDataset } from './schema.mjs';
+import { DICTIONARY_POLICY } from './dictionary.mjs';
 
 export const V2_HOUR_COLUMNS = [
   'dteday', 'hr', 'weekday', 'workingday', 'month', 'yearIndex', 'dayOfYear', 'elapsedDays',
@@ -78,16 +79,25 @@ export function fromUciV1(datasetJsPath) {
       casual: r.casual, registered: r.registered, cnt: r.cnt
     };
   });
-  return finish('uci-2011-2012', 'UCI Bike Sharing 2011—2012（历史对照）', {
+  const result = finish('uci-2011-2012', 'UCI Bike Sharing 2011—2012（历史对照）', {
     name: 'UCI Bike Sharing Dataset', url: 'https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset',
     license: 'CC BY 4.0', doi: '10.24432/C5W894', period: '2011-01-01..2012-12-31',
-    note: '系统级小时/日汇总；原始归一化天气值保留，不做摄氏换算。'
+    note: '系统级小时/日汇总；底层保留原始归一化值，展示层按随包 Readme.txt 的分母换算为摄氏度、百分比与 km/h。'
   }, {
     hasWeather: true, hasTemperature: true, hasUserSplit: true, hasWorkingday: true,
     hasHoliday: true, timezone: 'unspecified',
     tzPolicy: '逻辑日历键，不能据此推断源数据真实时区',
-    normalization: { temp: 'source-normalized 0..1', hum: 'source-normalized 0..1', windspeed: 'source-normalized 0..1', note: '网页与 Readme 的换算公式冲突，本项目不做反推' }
+    normalization: {
+      temp: 'source-normalized 0..1；Readme.txt：°C/41',
+      atemp: 'source-normalized 0..1；Readme.txt：°C/50',
+      hum: 'source-normalized 0..1；Readme.txt：%/100',
+      windspeed: 'source-normalized 0..1；Readme.txt：km·h⁻¹/67',
+      policy: '字段字典采用随包 Readme.txt；UCI 网页的 (t−t_min)/(t_max−t_min) 公式未采用'
+    }
   }, hours, dayObjects, { adapter: 'uci-v1', inputFile: path.basename(datasetJsPath), dayTable: 'official day.csv (independent reconciliation)' });
+  // Keep the adopted dictionary on the dataset itself so the API and paper can cite it.
+  result.dataset.dictionary = DICTIONARY_POLICY;
+  return result;
 }
 
 /**
@@ -113,7 +123,9 @@ export function fromCitiBikeTrips(tripRows, options = {}) {
     if (kind === 'casual') g.casual++;
     else if (kind === 'member') g.registered++;
   }
-  const list = [...hours.values()];
+  // Map iteration follows CSV order, not calendar order. Sort before deriving the
+  // origin year / period so the result never depends on the input file order.
+  const list = [...hours.values()].sort((a, b) => a.dteday.localeCompare(b.dteday) || a.hr - b.hr);
   if (!list.length) throw new Error('没有可聚合的有效行程');
   const originYear = Number(list[0].dteday.slice(0, 4));
   for (const r of list) {
@@ -164,7 +176,8 @@ export function fromMappedRows(rows, mapping, options = {}) {
       weathersit: get('weathersit') ?? null, temp: get('temp') ?? null,
       atemp: get('atemp') ?? null, hum: get('hum') ?? null, windspeed: get('windspeed') ?? null
     };
-  }).filter(r => isValidDate(r.dteday) && Number.isInteger(r.hr) && Number.isInteger(r.cnt) && r.cnt >= 0);
+  }).filter(r => isValidDate(r.dteday) && Number.isInteger(r.hr) && Number.isInteger(r.cnt) && r.cnt >= 0)
+    .sort((a, b) => a.dteday.localeCompare(b.dteday) || a.hr - b.hr);
   if (!hours.length) throw new Error('映射后没有有效小时记录');
   const originYear = Number(hours[0].dteday.slice(0, 4));
   for (const r of hours) {
@@ -174,9 +187,17 @@ export function fromMappedRows(rows, mapping, options = {}) {
   }
   const dayMap = new Map();
   for (const r of hours) {
-    if (!dayMap.has(r.dteday)) dayMap.set(r.dteday, { ...r, hr: undefined, cnt: 0, casual: 0, registered: 0 });
+    // A source without a user split must keep null in the day table too; writing 0
+    // would silently invent a category that does not exist in the hour rows.
+    if (!dayMap.has(r.dteday)) dayMap.set(r.dteday, {
+      ...r, hr: undefined, cnt: 0,
+      casual: r.casual === null || r.casual === undefined ? null : 0,
+      registered: r.registered === null || r.registered === undefined ? null : 0
+    });
     const g = dayMap.get(r.dteday);
-    g.cnt += r.cnt; g.casual += (r.casual ?? 0); g.registered += (r.registered ?? 0);
+    g.cnt += r.cnt;
+    if (g.casual !== null) g.casual += (r.casual ?? 0);
+    if (g.registered !== null) g.registered += (r.registered ?? 0);
   }
   return finish(options.id || 'generic', options.label || '自定义数据集', options.source || {
     name: '自定义来源', url: '', license: '由使用者提供', period: '', note: ''

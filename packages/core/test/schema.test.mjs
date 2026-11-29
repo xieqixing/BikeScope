@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DATASET_SCHEMA_VERSION, auditDataset, detectCapabilities, dateAdd, dateDiff,
-  inferSplits, splitRows, sanitizeFilters, filterRows, summarize, groupMean, pearson
+  inferSplits, splitRows, sanitizeFilters, filterRows, summarize, groupMean, pearson, eda
 } from '../src/index.mjs';
-import { V2_HOUR_COLUMNS, V2_DAY_COLUMNS, fromMappedRows } from '../src/adapters.mjs';
+import { V2_HOUR_COLUMNS, V2_DAY_COLUMNS, fromMappedRows, fromCitiBikeTrips } from '../src/adapters.mjs';
 
 function synthetic({ start = '2026-01-01', days = 180, weather = false, userSplit = true } = {}) {
   const originYear = Number(start.slice(0, 4));
@@ -111,4 +111,30 @@ test('通用列映射适配器产出合法 v2', () => {
   assert.equal(dataset.day.rows.length, 1);
   assert.equal(audit.ok, true, audit.blocking.join('；'));
   assert.equal(dataset.extent[0], '2025-05-01');
+  // A source without a user split must stay null in the day table, not become a fake zero.
+  const dayRow = dataset.day.rows[0];
+  assert.equal(dayRow[dataset.day.columns.indexOf('casual')], null);
+  assert.equal(dayRow[dataset.day.columns.indexOf('registered')], null);
+});
+
+test('空样本的 EDA 不把任何日期误判为离群候选', () => {
+  const result = eda([], { hasWeather: false, hasTemperature: false });
+  assert.equal(result.dailyAnomalies.n, 0);
+  assert.equal(result.dailyAnomalies.lower, null);
+  assert.equal(result.dailyAnomalies.upper, null);
+  assert.deepEqual(result.dailyAnomalies.candidates, []);
+});
+
+test('行程适配器按日历排序后再推导起始年份，与输入文件顺序无关', () => {
+  const trips = [
+    { started_at: '2026-01-01 08:00:00', member_casual: 'member' },
+    { started_at: '2025-12-31 23:00:00', member_casual: 'casual' }
+  ];
+  const { dataset, audit } = fromCitiBikeTrips(trips, { id: 'order-test', label: '乱序输入' });
+  assert.equal(audit.ok, true, audit.blocking.join('；'));
+  assert.deepEqual(audit.extent, ['2025-12-31', '2026-01-01']);
+  const yearIndex = dataset.hour.columns.indexOf('yearIndex');
+  assert.equal(dataset.hour.rows[0][yearIndex], 0);
+  assert.equal(dataset.hour.rows[1][yearIndex], 1);
+  assert.match(dataset.source.period, /^2025-12-31\.\.2026-01-01$/);
 });

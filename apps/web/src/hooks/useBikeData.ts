@@ -46,6 +46,7 @@ export function useBikeData(): BikeDataState {
     Promise.all([fetchHealth(), fetchDatasets()])
       .then(([h, list]) => {
         if (cancelled) return;
+        setError(null);
         setHealth(h);
         setDatasets(list);
         setDatasetId(current => {
@@ -76,8 +77,10 @@ export function useBikeData(): BikeDataState {
     Promise.allSettled([fetchDataset(datasetId), fetchAnalysis(datasetId)])
       .then(([ds, an]) => {
         if (cancelled) return;
-        if (ds.status === 'fulfilled') setDataset(ds.value);
-        else setError(messageOf(ds.reason));
+        if (ds.status === 'fulfilled') {
+          setDataset(ds.value);
+          setError(null); // a previous dataset's failure must not linger after a successful switch
+        } else setError(messageOf(ds.reason));
         setAnalysis(an.status === 'fulfilled' ? an.value : null);
       })
       .finally(() => {

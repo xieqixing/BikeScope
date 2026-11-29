@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeDataset, runExperiment, metrics, makeFeatures } from '../src/engine.mjs';
-import { auditDataset, dateAdd, DATASET_SCHEMA_VERSION, V2_HOUR_COLUMNS, V2_DAY_COLUMNS } from '../../core/src/index.mjs';
+import { analyzeDataset, runExperiment, metrics, makeFeatures, buildFigures } from '../src/engine.mjs';
+import { auditDataset, dateAdd, DATASET_SCHEMA_VERSION, V2_HOUR_COLUMNS, V2_DAY_COLUMNS, WEATHER_LABELS } from '../../core/src/index.mjs';
 
 function synthetic({ days = 200, weather = false, start = '2026-01-01' } = {}) {
   const originYear = Number(start.slice(0, 4));
@@ -63,6 +63,8 @@ test('含天气字段时才增加回顾性天气模型与天气分层', () => {
   assert.equal(withWeather.experiment.metrics.length, 5);
   assert.ok(withWeather.experiment.metrics.some(m => m.id === 'retrospective_weather'));
   assert.ok(withWeather.experiment.stratified.main.weather.length === 4);
+  assert.equal(withWeather.experiment.stratified.main.weather[0].label, '晴／少云');
+  assert.equal(withWeather.eda.weather[0].label, WEATHER_LABELS[Number(withWeather.eda.weather[0].weathersit)]);
   const without = analyzeDataset(synthetic({ days: 200, weather: false }));
   assert.equal(without.experiment.stratified.main.weather.length, 0);
 });
@@ -80,6 +82,23 @@ test('动态特征与泄漏断言：无目标分量、无未来读取', () => {
   assert.equal(experiment.leakageAssertions.targetExcludedFromFeatures, true);
   assert.equal(experiment.leakageAssertions.testUsedForParameterSelection, false);
   assert.match(experiment.leakageAssertions.rollingProtocol, /滚动一步/);
+});
+
+test('图形中的外部标签经 XML 转义，不会注入脚本', () => {
+  const stubEda = { monthly: [{ month: '2026-01', sum: 12 }], hourly: [], heatmap: [] };
+  const figures = buildFigures(stubEda, null, { label: '<script>alert(1)</script>' });
+  const svg = figures['01-monthly-trend.svg'];
+  assert.ok(svg.includes('&lt;script&gt;'));
+  assert.equal(svg.includes('<script>'), false);
+});
+
+test('分析引擎可一次返回图形源码，避免 CLI 重复渲染', () => {
+  const ds = synthetic({ days: 60 });
+  const result = analyzeDataset(ds, { withFigureSources: true });
+  assert.equal(result.status, 'complete');
+  assert.equal(result.figures.length, 7);
+  assert.equal(Object.keys(result.figureSources).length, 7);
+  assert.match(result.figureSources[result.figures[0]], /^<svg /);
 });
 
 test('审计阻断时不产生实验指标', () => {

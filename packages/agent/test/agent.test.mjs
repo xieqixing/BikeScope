@@ -123,8 +123,40 @@ test('DeepSeek 两阶段流程在兼容端点上真实跑通（本地 mock，不
 test('状态接口只暴露配置标志，不回传密钥', () => {
   const off = agentStatus({});
   assert.equal(off.deepseek.configured, false);
-  const on = agentStatus({ apiKey: 'secret-should-not-leak', model: 'deepseek-v4-flash' });
+  const on = agentStatus({ apiKey: 'secret-should-not-leak', model: 'deepseek-v4-flash', endpoint: 'https://example.test/v1/chat/completions' });
   assert.equal(on.deepseek.configured, true);
   assert.equal(on.deepseek.model, 'deepseek-v4-flash');
+  assert.equal(on.deepseek.endpoint, 'https://example.test/v1/chat/completions');
   assert.equal(JSON.stringify(on).includes('secret-should-not-leak'), false);
+});
+
+test('DeepSeek 规划的 category 经白名单校验，字段缺失时回退 cnt', async () => {
+  let calls = 0;
+  const mock = http.createServer((req, res) => {
+    let raw = '';
+    req.on('data', c => { raw += c; });
+    req.on('end', () => {
+      calls++;
+      const content = calls % 2 === 1
+        ? JSON.stringify({ tool: 'peak_hour', category: 'casual', intent: 'peak', reason: '按临时用户看高峰' })
+        : JSON.stringify({ title: '高峰报告', report: '服务端证据已给出。', warning: '样本有限。' });
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content } }], usage: { total_tokens: 1 }, model: 'mock' }));
+    });
+  });
+  await new Promise(resolve => mock.listen(0, '127.0.0.1', resolve));
+  const config = { apiKey: 'test-key', endpoint: `http://127.0.0.1:${mock.address().port}/chat/completions`, timeoutMs: 5000 };
+  try {
+    const withSplit = await runAgent({ provider: 'deepseek', query: '分析当前高峰', filters: {}, dataset: fixture(), analysis: null, config });
+    assert.equal(withSplit.provider, 'deepseek');
+    assert.match(withSplit.steps[1], /口径 casual/);
+    const noSplit = fixture();
+    noSplit.capabilities.hasUserSplit = false;
+    noSplit.audit.capabilities.hasUserSplit = false;
+    const fallback = await runAgent({ provider: 'deepseek', query: '分析当前高峰', filters: {}, dataset: noSplit, analysis: null, config });
+    assert.match(fallback.steps[1], /口径 cnt/);
+    assert.equal(calls, 4);
+  } finally {
+    await new Promise(resolve => mock.close(resolve));
+  }
 });

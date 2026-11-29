@@ -44,6 +44,10 @@ export default function App(): ReactElement {
     toastTimer.current = window.setTimeout(() => setToast(''), 4200);
   }, []);
 
+  useEffect(() => () => {
+    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
+  }, []);
+
   const extent = dataset?.extent ?? ['', ''];
   const caps = dataset?.capabilities ?? EMPTY_CAPS;
   const meta = datasets.find(d => d.id === datasetId) ?? null;
@@ -170,12 +174,12 @@ export default function App(): ReactElement {
           <EnvironmentScatter
             {...common} rows={filtered} contextN={filtered.length}
             capabilities={caps} datasetHasWeather={datasetHasWeather}
-            exportInfo={makeExportInfo('scatter', '环境归一化值与小时需求散点', filtered.length)}
+            exportInfo={makeExportInfo('scatter', '气温／湿度与小时需求散点', filtered.length)}
           />
           <WeatherBars
             {...common} rows={contextWeather} contextN={contextWeather.length}
             capabilities={caps} datasetHasWeather={datasetHasWeather} weatherCodes={weatherCodes}
-            exportInfo={makeExportInfo('weather', '天气组小时均值柱图', contextWeather.length)}
+            exportInfo={makeExportInfo('weather', '天气组小时均值柱图（标签按随包 Readme.txt）', contextWeather.length)}
           />
           <UserComposition
             {...common} rows={filtered} contextN={filtered.length}
@@ -201,7 +205,7 @@ export default function App(): ReactElement {
           </div>
           <p className="method-note">
             一行 hour 是一条小时记录；需求口径（cnt / casual / registered）决定求和字段；均值 = 需求合计 ÷ 该组真实有效记录数 n。
-            日总量仅累加已筛选小时；天气量保留原始归一化值，不擅自换算摄氏度；天气、用户拆分或站点字段缺失时显示诚实空态，不补 0、不伪造。
+            日总量仅累加已筛选小时；天气量按随包 Readme.txt 的分母换算为摄氏度与百分比展示（temp×41 ℃、hum×100 %，底层仍保留归一化原值），天气名称按该字典的 1—4 标注；天气、用户拆分或站点字段缺失时显示诚实空态，不补 0、不伪造。
             当前筛选 n={fmt(sampleN)} 条小时记录，其中 cnt = casual + registered 的违例 {fmt(auditIdentity)} 条。
             所有图示相关关系均为统计关联，不代表因果。
           </p>

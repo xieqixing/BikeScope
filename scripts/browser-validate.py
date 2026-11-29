@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """End-to-end browser acceptance for BikeScope v2 (real data, no injected fixtures)."""
 import json
+import os
 import re
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -10,8 +12,44 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "v2-results"
 FIG = OUT / "figures"
 FIG.mkdir(parents=True, exist_ok=True)
-EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
-URL = "http://127.0.0.1:8787/"
+
+
+def local_env():
+    """Read non-secret HOST/PORT from the root .env without a third-party dependency."""
+    values = {}
+    env_file = ROOT / ".env"
+    if env_file.exists():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, value = line.partition("=")
+            values[key.strip()] = value.strip().strip('"').strip("'")
+    return values
+
+
+env = local_env()
+host = os.environ.get("HOST") or env.get("HOST") or "127.0.0.1"
+if host in ("0.0.0.0", "::", "[::]"):
+    host = "127.0.0.1"
+port = os.environ.get("PORT") or env.get("PORT") or "8787"
+URL = os.environ.get("BIKESCOPE_URL") or f"http://{host}:{port}/"
+if "--url" in sys.argv and sys.argv.index("--url") + 1 < len(sys.argv):
+    URL = sys.argv[sys.argv.index("--url") + 1]
+
+BROWSER_CANDIDATES = [
+    os.environ.get("BIKESCOPE_BROWSER"),
+    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+]
+
+
+def launch_browser(p):
+    for candidate in BROWSER_CANDIDATES:
+        if candidate and Path(candidate).exists():
+            return p.chromium.launch(executable_path=candidate, headless=True)
+    # Fall back to Playwright's own bundled Chromium instead of a hard-coded Windows path.
+    return p.chromium.launch(headless=True)
 
 checks = []
 
@@ -24,7 +62,7 @@ def record(name, actual, expected, ok=None):
 
 errors, external = [], []
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path=EDGE, headless=True)
+    browser = launch_browser(p)
     page = browser.new_page(viewport={"width": 1600, "height": 1000}, device_scale_factor=1)
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append("console:" + m.text) if m.type == "error" else None)

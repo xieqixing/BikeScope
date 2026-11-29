@@ -1,5 +1,6 @@
 /** Shared statistics for the browser and the Node engine. Zero dependencies, no hard-coded years. */
 import { WEEKDAYS, isValidDate, rowsToObjects } from './schema.mjs';
+import { weatherLabel } from './dictionary.mjs';
 
 export const CATEGORIES = { cnt: '全部用户', casual: '临时用户', registered: '注册用户' };
 export const DEFAULT_FILTERS = Object.freeze({
@@ -97,12 +98,16 @@ export function eda(rows, capabilities) {
   const monthly = groupMean(rows.map(r => ({ ...r, month: r.dteday.slice(0, 7) })), ['month'], 'cnt');
   const hourly = groupMean(rows, ['workingday', 'hr'], 'cnt');
   const heatmap = groupMean(rows, ['weekday', 'hr'], 'cnt');
-  const weather = capabilities?.hasWeather ? groupMean(rows, ['weathersit'], 'cnt') : [];
+  const weather = capabilities?.hasWeather
+    ? groupMean(rows, ['weathersit'], 'cnt').map(g => ({ ...g, label: weatherLabel(g.weathersit) }))
+    : [];
   const dailyMap = groupMean(rows, ['dteday'], 'cnt');
   const daily = dailyMap.map(d => ({ date: d.dteday, actual: d.sum, n: d.n, mean: d.mean }));
   const q1 = quantile(daily.map(d => d.actual), .25), q3 = quantile(daily.map(d => d.actual), .75);
-  const lower = q1 === null ? null : q1 - 1.5 * (q3 - q1);
-  const upper = q3 === null ? null : q3 + 1.5 * (q3 - q1);
+  // An empty sample yields null quartiles; comparisons against null would coerce to 0
+  // and wrongly mark every date as an outlier. Keep an honest empty candidate list.
+  const lower = q1 === null || q3 === null ? null : q1 - 1.5 * (q3 - q1);
+  const upper = q1 === null || q3 === null ? null : q3 + 1.5 * (q3 - q1);
   const demand = rows.map(r => Number(r.cnt));
   return {
     monthly, hourly, heatmap, weather, daily,
@@ -112,7 +117,8 @@ export function eda(rows, capabilities) {
       { feature: 'windspeed', target: 'cnt', r: pearson(rows, 'windspeed', 'cnt'), n: rows.length }
     ].filter(p => p.r !== null) : [],
     quantiles: { cnt: { n: demand.length, method: '线性插值 (n-1)p', values: Object.fromEntries([0, .01, .05, .25, .5, .75, .95, .99, 1].map(p => [p, quantile(demand, p)])) } },
-    dailyAnomalies: { method: '日聚合 Tukey 1.5×IQR；候选非错误或事件证明', n: daily.length, q1, q3, lower, upper, candidates: daily.filter(d => d.actual < lower || d.actual > upper) },
+    dailyAnomalies: { method: '日聚合 Tukey 1.5×IQR；候选非错误或事件证明', n: daily.length, q1, q3, lower, upper,
+      candidates: lower === null ? [] : daily.filter(d => d.actual < lower || d.actual > upper) },
     weatherAvailable: !!capabilities?.hasWeather,
     note: '所有均值以真实存在记录数为分母；缺失小时不补零。'
   };
