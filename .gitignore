@@ -16,3 +16,8 @@ data/raw/citibike/*.csv
 data/raw/citibike/*.part
 data/raw/citibike/manifest-*.json
 data/raw/*.tmp
+/.vscode/
+/.workbuddy/
+/paper/
+/results/
+/v2-results/
