@@ -73,9 +73,18 @@ function parseModelMetrics(raw: unknown): ModelMetric[] {
 }
 
 function parseErrorSeries(experiment: Record<string, unknown>): ErrorPoint[] {
-  const raw = experiment.dailyPredictions ?? experiment.predictions ?? experiment.errors ?? experiment.residuals;
+  // The engine writes dailyPredictions as a { modelId: rows[] } map, while errors
+  // already holds the main model's daily residual array. Never treat the map itself
+  // as the series — that used to leave this chart permanently empty on every dataset.
+  const dailyMap = asRecord(experiment.dailyPredictions);
+  const mainDaily = dailyMap
+    ? (Array.isArray(dailyMap.main) ? dailyMap.main : Object.values(dailyMap).find(Array.isArray))
+    : undefined;
+  const raw = experiment.errors ?? mainDaily ?? experiment.predictions ?? experiment.residuals
+    ?? (Array.isArray(experiment.dailyPredictions) ? experiment.dailyPredictions : undefined);
   const list = Array.isArray(raw) ? raw : [];
-  const granularity: 'day' | 'hour' = raw === experiment.dailyPredictions ? 'day' : 'hour';
+  const isDaily = raw === experiment.errors || raw === mainDaily;
+  const granularity: 'day' | 'hour' = isDaily ? 'day' : 'hour';
   const out: ErrorPoint[] = [];
   for (const item of list) {
     const r = asRecord(item);
@@ -90,7 +99,7 @@ function parseErrorSeries(experiment: Record<string, unknown>): ErrorPoint[] {
     if (error === null) continue;
     out.push({
       date, error,
-      model: asText(r.model) ?? asText(r.name) ?? '冻结模型',
+      model: asText(r.model) ?? asText(r.name) ?? (isDaily ? '主模型（日聚合）' : '冻结模型'),
       n: asNumber(r.n),
       granularity,
     });

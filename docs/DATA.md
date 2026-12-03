@@ -101,7 +101,7 @@ Data Sharing Policy 允许把数据用于任何合法目的、并可作为非商
 ## 9. 复现与验证
 
 ```bash
-npm test                     # 29 项自动化测试（server 配置 / schema / 引擎 / 智能体）
+npm test                     # 42 项自动化测试（server 配置 / schema / 引擎 / 智能体）
 npm run data:build
 npm run analyze
 ```

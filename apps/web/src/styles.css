@@ -154,6 +154,12 @@ input[type="range"] { padding: 0; accent-color: var(--mint); height: 24px; curso
 .analysis-output.rejected { border-color: #79504c; }
 .analysis-output.rejected h3 { color: var(--danger); }
 .analysis-report { white-space: pre-wrap; font-size: 12px; color: #ccdae4; line-height: 1.9; }
+.report-sections { display: grid; gap: 15px; white-space: normal; }
+.report-sections section { border-left: 2px solid var(--mint); padding: 1px 0 1px 14px; }
+.report-sections h4 { font-size: 12px; color: var(--mint); margin: 0 0 5px; font-weight: 600; letter-spacing: .02em; }
+.report-sections p { margin: 0; font-size: 12px; color: #ccdae4; line-height: 1.9; white-space: pre-wrap; }
+.agent-trace ul { padding-left: 20px; line-height: 1.9; }
+.agent-trace li { margin-bottom: 4px; }
 .evidence-grid { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px; }
 .evidence-item { flex: 1 1 130px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 10px; color: var(--muted); }
 .evidence-item strong { display: block; font-size: 19px; color: var(--ink); margin-top: 4px; font-variant-numeric: tabular-nums; word-break: break-word; }

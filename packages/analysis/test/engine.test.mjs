@@ -101,6 +101,17 @@ test('分析引擎可一次返回图形源码，避免 CLI 重复渲染', () => 
   assert.match(result.figureSources[result.figures[0]], /^<svg /);
 });
 
+test('冻结实验提供逐条日误差数组与按模型分组的日预测映射', () => {
+  // The frontend error chart consumes `errors`; `dailyPredictions` is a map, not an array.
+  const result = analyzeDataset(synthetic({ days: 60 }));
+  assert.ok(Array.isArray(result.experiment.errors), 'errors 必须是逐条数组');
+  assert.ok(result.experiment.errors.length > 0);
+  assert.match(result.experiment.errors[0].date, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(typeof result.experiment.errors[0].error, 'number');
+  assert.equal(Array.isArray(result.experiment.dailyPredictions), false);
+  assert.ok(Array.isArray(result.experiment.dailyPredictions.main));
+});
+
 test('审计阻断时不产生实验指标', () => {
   const ds = synthetic({ days: 200 });
   ds.hour.rows[0][ds.hour.columns.indexOf('cnt')] = -5;

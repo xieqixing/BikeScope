@@ -101,6 +101,11 @@ export interface AgentEvidence {
   value: string | number | null;
 }
 
+export interface AgentSection {
+  heading: string;
+  body: string;
+}
+
 export interface AgentResult {
   ok: boolean;
   provider: AgentProvider;
@@ -113,6 +118,14 @@ export interface AgentResult {
   steps: string[];
   error?: string;
   usage?: Record<string, unknown>;
+  /** Structured, in-depth report produced by the DeepSeek reporter. Empty for the rule engine. */
+  sections: AgentSection[];
+  /** Whitelisted tools actually executed for this answer. */
+  tools: string[];
+  /** Server-side verifier notes about which aggregates were supplied to the model. */
+  verification: string[];
+  focus?: string;
+  evidencePackSummary?: Record<string, unknown>;
 }
 
 export interface AgentQueryBody {
@@ -120,6 +133,30 @@ export interface AgentQueryBody {
   provider: AgentProvider;
   query: string;
   filters: Filters;
+}
+
+/** GET /api/agent/status — real, live engine configuration (never contains the key). */
+export interface AgentStatus {
+  providers: AgentProvider[];
+  defaultProvider: AgentProvider;
+  deepseek: {
+    configured: boolean;
+    model: string;
+    endpoint: string;
+    keySource: string;
+    privacy: string;
+    tools: string[];
+    toolCatalog?: { name: string; description: string }[];
+    analysis?: {
+      maxTools: number;
+      maxTokens: number;
+      temperature: number;
+      deepProfile: boolean;
+      timeoutMs: number;
+      workflow: string;
+    };
+    fallback: string;
+  };
 }
 
 export class ApiError extends Error {
@@ -361,6 +398,14 @@ function normalizeAgentResult(value: Record<string, unknown>): AgentResult {
     steps: asArray(value.steps).map(v => asText(v) ?? ''),
     error: asText(value.error) ?? undefined,
     usage: asRecord(value.usage) ?? undefined,
+    sections: asArray(value.sections).map(item => {
+      const s = asRecord(item);
+      return s ? { heading: asText(s.heading) ?? '', body: asText(s.body) ?? '' } : { heading: '', body: '' };
+    }).filter(s => s.heading && s.body),
+    tools: asArray(value.tools).map(v => asText(v) ?? '').filter(Boolean),
+    verification: asArray(value.verification).map(v => asText(v) ?? '').filter(Boolean),
+    focus: asText(value.focus) ?? undefined,
+    evidencePackSummary: asRecord(value.evidencePackSummary) ?? undefined,
   };
 }
 
@@ -370,4 +415,41 @@ export function postAgentQuery(body: AgentQueryBody): Promise<AgentResult> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   }).then(normalizeAgentResult);
+}
+
+export function fetchAgentStatus(): Promise<AgentStatus | null> {
+  return request<Record<string, unknown>>('/agent/status').then(r => {
+    const d = asRecord(r.deepseek) ?? {};
+    return {
+      providers: asArray(r.providers)
+        .map(v => asText(v))
+        .filter((v): v is AgentProvider => v === 'rule' || v === 'deepseek'),
+      defaultProvider: (r.defaultProvider === 'deepseek' ? 'deepseek' : 'rule') as AgentProvider,
+      deepseek: {
+        configured: d.configured === true,
+        model: asText(d.model) ?? '未提供',
+        endpoint: asText(d.endpoint) ?? '未提供',
+        keySource: asText(d.keySource) ?? '',
+        privacy: asText(d.privacy) ?? '',
+        tools: asArray(d.tools).map(v => asText(v) ?? ''),
+        toolCatalog: asArray(d.toolCatalog).map(item => {
+          const t = asRecord(item);
+          return t ? { name: asText(t.name) ?? '', description: asText(t.description) ?? '' } : { name: '', description: '' };
+        }).filter(t => t.name),
+        analysis: (() => {
+          const a = asRecord(d.analysis);
+          if (!a) return undefined;
+          return {
+            maxTools: asNumber(a.maxTools) ?? 0,
+            maxTokens: asNumber(a.maxTokens) ?? 0,
+            temperature: asNumber(a.temperature) ?? 0,
+            deepProfile: a.deepProfile === true,
+            timeoutMs: asNumber(a.timeoutMs) ?? 0,
+            workflow: asText(a.workflow) ?? '',
+          };
+        })(),
+        fallback: asText(d.fallback) ?? '',
+      },
+    };
+  }).catch(() => null);
 }

@@ -131,7 +131,7 @@ v1 的字段字典写死了 2011–2012 UCI 的 17 列，并硬编码 `SPLITS` �
 ```bash
 cp .env.example .env               # 本地配置（不入库），默认值即可离线运行
 npm --prefix apps/web install      # 仅前端依赖
-npm test                           # 29 项单测
+npm test                           # 42 项单测
 npm run data:download              # 下载官方月度包到本地（不入库）
 python scripts/import_trips.py     # 聚合为 data/processed/*.json
 npm run data:build                 # 统一审计并刷新 catalog.json
